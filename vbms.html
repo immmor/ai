@@ -2150,8 +2150,13 @@
             </div>
             <div style="margin-bottom:1rem;">
                 <div id="replaceLinkSourceText" style="word-break:break-all;font-size:0.8rem;background:#f7fafc;padding:0.5rem;border-radius:4px;color:#718096;"></div>
-                <div id="replaceLinkCount" style="margin-top:0.5rem;font-weight:600;color:#9f7aea;"></div>
-                <div id="replaceLinkUsers" style="margin-top:0.5rem;line-height:1.8;"></div>
+                <div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.5rem; flex-wrap:wrap;">
+                    <div id="replaceLinkCount" style="font-weight:600;color:#9f7aea;"></div>
+                    <label id="replaceLinkSelectAllWrap" style="display:flex; align-items:center; gap:0.35rem; font-size:0.82rem; color:#4a5568; cursor:pointer;">
+                        <input type="checkbox" id="replaceLinkSelectAll" checked onchange="toggleReplaceLinkUsers(this.checked)"> 全选
+                    </label>
+                </div>
+                <div id="replaceLinkUsers" style="margin-top:0.5rem;line-height:1.8; max-height:180px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem;"></div>
             </div>
             <div class="form-group">
                 <label>新的 Clash 链接</label>
@@ -4667,11 +4672,17 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
 
             document.getElementById('replaceLinkSourceText').textContent =
                 sourceClash || sourceV2ray || '(空)';
-            document.getElementById('replaceLinkCount').textContent =
-                `当前将影响 ${matchedUsernames.length} 个使用该链接的用户`;
+            document.getElementById('replaceLinkCount').textContent = matchedUsernames.length
+                ? `已选择 ${matchedUsernames.length} / ${matchedUsernames.length} 个使用该链接的用户`
+                : '未匹配到使用该链接的用户';
             document.getElementById('replaceLinkUsers').innerHTML = matchedUsernames.length
-                ? matchedUsernames.map(name => `<span style="display:inline-block; background:#edf2f7; color:#2d3748; font-size:0.78rem; padding:0.2rem 0.5rem; border-radius:4px; margin:0.2rem;">${name}</span>`).join('')
+                ? matchedUsernames.map(name => `<label style="display:inline-flex; align-items:center; gap:0.35rem; background:#edf2f7; color:#2d3748; font-size:0.78rem; padding:0.2rem 0.5rem; border-radius:4px; margin:0.2rem; cursor:pointer;"><input type="checkbox" class="replaceLinkUserCheck" value="${aiEsc(name)}" checked onchange="updateReplaceLinkSelection()">${aiEsc(name)}</label>`).join('')
                 : '<span style="color:#e53e3e;">未匹配到任何用户</span>';
+            const selectAll = document.getElementById('replaceLinkSelectAll');
+            if (selectAll) {
+                selectAll.checked = matchedUsernames.length > 0;
+                selectAll.disabled = matchedUsernames.length === 0;
+            }
             document.getElementById('newReplaceClash').value = '';
             document.getElementById('newReplaceV2ray').value = '';
             document.getElementById('replaceLinkHint').textContent = '';
@@ -4684,10 +4695,24 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             document.getElementById('replaceLinkModal').style.display = 'none';
         }
 
+        function toggleReplaceLinkUsers(checked) {
+            document.querySelectorAll('#replaceLinkUsers .replaceLinkUserCheck').forEach(cb => { cb.checked = checked; });
+            updateReplaceLinkSelection();
+        }
+
+        function updateReplaceLinkSelection() {
+            const checks = document.querySelectorAll('#replaceLinkUsers .replaceLinkUserCheck');
+            const selected = Array.from(checks).filter(cb => cb.checked).length;
+            const countEl = document.getElementById('replaceLinkCount');
+            if (countEl && checks.length) countEl.textContent = `已选择 ${selected} / ${checks.length} 个使用该链接的用户`;
+            const all = document.getElementById('replaceLinkSelectAll');
+            if (all) all.checked = checks.length > 0 && selected === checks.length;
+        }
+
         async function confirmReplaceLinkUsers() {
-            const usernames = window.replaceLinkMatchedUsers || [];
+            const usernames = Array.from(document.querySelectorAll('#replaceLinkUsers .replaceLinkUserCheck:checked')).map(cb => cb.value);
             if (usernames.length === 0) {
-                alert('没有匹配到使用该链接的用户');
+                alert('请至少选择一个要替换的用户');
                 return;
             }
             const newClash = document.getElementById('newReplaceClash').value.trim();
