@@ -852,6 +852,17 @@
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
             border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none;
         }
+        .secret-input-wrap { position: relative; display: flex; align-items: center; }
+        .secret-input-wrap input { padding-right: 2.85rem; }
+        .secret-toggle-btn {
+            position: absolute; right: .35rem; top: 50%; transform: translateY(-50%);
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 2rem; height: 2rem; padding: 0; border: none; border-radius: 7px;
+            background: transparent; color: var(--ink-400); cursor: pointer;
+            transition: background .16s, color .16s;
+        }
+        .secret-toggle-btn:hover { background: var(--line-soft); color: var(--ink-600); }
+        .secret-toggle-btn svg { width: 17px; height: 17px; display: block; }
         select {
             appearance: none; -webkit-appearance: none; -moz-appearance: none;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
@@ -5030,10 +5041,26 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     </div>
                     <div class="form-group">
                         <label>API Key</label>
-                        <input type="password" data-field="key" value="${aiEsc(p.key)}" placeholder="sk-..." autocomplete="off">
+                        <div class="secret-input-wrap">
+                            <input type="password" data-field="key" value="${aiEsc(p.key)}" placeholder="sk-..." autocomplete="off">
+                            <button type="button" class="secret-toggle-btn" onclick="toggleSecretInput(this)" title="显示/隐藏 API Key" aria-label="显示或隐藏 API Key">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
                     </div>
                     <button type="button" class="action-btn edit-btn" onclick="saveAiProvider('${p.id}')" style="margin-top:.5rem;">保存</button>
                 </div>`).join('');
+        }
+        function toggleSecretInput(btn) {
+            const input = btn.parentElement.querySelector('input');
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.title = show ? '隐藏 API Key' : '显示 API Key';
+            btn.setAttribute('aria-label', btn.title);
+            btn.innerHTML = show
+                ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.4 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
+                : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
         }
         function addAiProvider() {
             const list = collectAiProvidersFromDom();
