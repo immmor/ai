@@ -863,6 +863,20 @@
         }
         .secret-toggle-btn:hover { background: var(--line-soft); color: var(--ink-600); }
         .secret-toggle-btn svg { width: 17px; height: 17px; display: block; }
+        .ai-provider-strip {
+            display: flex; flex-direction: row; align-items: stretch;
+            gap: .9rem; overflow-x: auto; overflow-y: hidden;
+            padding: .25rem .25rem .8rem; scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+        }
+        .ai-provider-strip::-webkit-scrollbar { height: 8px; }
+        .ai-provider-strip::-webkit-scrollbar-track { background: var(--line-soft); border-radius: 999px; }
+        .ai-provider-strip::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        .ai-provider-strip::-webkit-scrollbar-thumb:hover { background: var(--ink-400); }
+        .ai-provider-strip .ai-provider-card {
+            flex: 0 0 auto; width: min(340px, 86vw); scroll-snap-align: start;
+            box-sizing: border-box;
+        }
         select {
             appearance: none; -webkit-appearance: none; -moz-appearance: none;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
@@ -1499,9 +1513,9 @@
                                     <input type="email" id="adminEmail" name="adminEmail" value="admin@example.com">
                                 </div>
                                 <h4 style="margin:1.5rem 0 .5rem;border-top:1px solid #e2e8f0;padding-top:1.5rem;">AI 供应商管理（用于预测模板生成和消息翻译，仅保存在本机浏览器）</h4>
-                                <div id="aiProviderList" style="display:flex; flex-direction:column; gap:.9rem;"></div>
+                                <div id="aiProviderList" class="ai-provider-strip"></div>
                                 <button type="button" class="btn" onclick="addAiProvider()" style="width:auto; margin-top:.8rem;">+ 添加供应商</button>
-                                <div style="font-size:.8rem; color:var(--ink-400); margin-top:.45rem;">同一时间只有一个供应商生效；请求失败不会自动切换或重试。</div>
+                                <div style="font-size:.8rem; color:var(--ink-400); margin-top:.45rem;">左右滑动查看全部供应商；同一时间只有一个供应商生效，请求失败不会自动切换或重试。</div>
                                 <button type="submit" class="btn" style="width: auto; margin-top:1.2rem;">保存设置</button>
                             </form>
                         </div>
@@ -5070,6 +5084,8 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             });
             saveAiProviders(list);
             renderAiProviders();
+            const strip = document.getElementById('aiProviderList');
+            if (strip) strip.scrollTo({ left: strip.scrollWidth, behavior: 'smooth' });
         }
         function saveAiProvider() {
             const list = collectAiProvidersFromDom();
