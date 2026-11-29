@@ -767,10 +767,11 @@
         .top-nav-actions { margin-left: auto; display: flex; align-items: center; gap: .55rem; order: 1; }
         .top-nav .top-nav-logout { margin-left: 0; }
         .theme-toggle {
-            display: inline-flex; align-items: center; gap: .38rem;
-            padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 9px;
+            width: 34px; height: 34px;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 0; border: 1px solid var(--line); border-radius: 9px;
             background: var(--surface); color: var(--ink-600);
-            font-size: .84rem; font-weight: 500; cursor: pointer;
+            cursor: pointer;
             transition: background .16s, color .16s, border-color .16s;
         }
         .theme-toggle:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
@@ -779,7 +780,6 @@
         [data-theme="dark"] .theme-icon-sun { display: block; }
         [data-theme="dark"] .theme-icon-moon { display: none; }
         .sidebar-actions { display: none; align-items: center; gap: .45rem; order: 1; }
-        .sidebar-theme-toggle { padding: .48rem; }
         .nav-search-input {
             border-radius: 9px; background: var(--canvas); border: 1px solid var(--line);
             padding: .6rem .95rem; font-size: .86rem;
@@ -925,7 +925,6 @@
             .sidebar-actions { display: flex; }
             .menu-item { white-space: nowrap; margin: 0; }
             .top-nav { display: none; }
-            .theme-label { display: none; }
             .page-content { padding: 0; }
         }
     </style>
@@ -999,7 +998,6 @@
                     <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换到黑夜模式">
                         <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
                         <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
-                        <span class="theme-label">黑夜</span>
                     </button>
                     <button class="logout-btn top-nav-logout" onclick="logout()">退出登录</button>
                 </div>
@@ -3281,8 +3279,6 @@
             const sync = () => {
                 const dark = document.documentElement.getAttribute('data-theme') === 'dark';
                 buttons.forEach(btn => {
-                    const label = btn.querySelector('.theme-label');
-                    if (label) label.textContent = dark ? '白天' : '黑夜';
                     btn.setAttribute('aria-label', dark ? '切换到白天模式' : '切换到黑夜模式');
                 });
             };
