@@ -308,51 +308,17 @@
             border: 1px solid rgba(0, 0, 0, 0.1);
         }
 
-        /* 桌面端：表格独立滚动，横向滚动条常驻底边（仅在超出宽度时出现） */
+        /* 桌面端：表格独立滚动（滚动条已全局隐藏，不影响滚动本身） */
         @media (min-width: 769px) {
             .data-table {
                 overflow: auto;
                 max-height: 75vh;
-            }
-            .os-windows .data-table {
-                scrollbar-width: thin;
-                scrollbar-color: #667eea #e2e8f0;
-            }
-            .os-windows .data-table::-webkit-scrollbar {
-                height: 12px;
-                width: 12px;
-            }
-            .os-windows .data-table::-webkit-scrollbar-track {
-                background: #e2e8f0;
-                border-radius: 6px;
-            }
-            .os-windows .data-table::-webkit-scrollbar-thumb {
-                background: #667eea;
-                border-radius: 6px;
-            }
-            .os-windows .data-table::-webkit-scrollbar-thumb:hover {
-                background: #5a67d8;
             }
 
             /* 其它带 overflow-x:auto 的表格容器（如链接检测表、智能运营表） */
             div[style*="overflow-x:auto"],
             div[style*="overflow-x: auto"] {
                 max-height: 75vh;
-            }
-            .os-windows div[style*="overflow-x:auto"]::-webkit-scrollbar,
-            .os-windows div[style*="overflow-x: auto"]::-webkit-scrollbar {
-                height: 12px;
-                width: 12px;
-            }
-            .os-windows div[style*="overflow-x:auto"]::-webkit-scrollbar-track,
-            .os-windows div[style*="overflow-x: auto"]::-webkit-scrollbar-track {
-                background: #e2e8f0;
-                border-radius: 6px;
-            }
-            .os-windows div[style*="overflow-x:auto"]::-webkit-scrollbar-thumb,
-            .os-windows div[style*="overflow-x: auto"]::-webkit-scrollbar-thumb {
-                background: #667eea;
-                border-radius: 6px;
             }
         }
 
@@ -725,6 +691,13 @@
         }
         .btn:hover { background: var(--accent-hover); box-shadow: 0 6px 16px rgba(37,99,235,.32); }
 
+        /* 仪表盘刷新按钮：低调的次要按钮 */
+        .dash-refresh {
+            padding: .4rem .85rem; border: 1px solid var(--line); border-radius: 9px;
+            background: var(--surface); color: var(--ink-600); font-size: .82rem; cursor: pointer;
+        }
+        .dash-refresh:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
         /* 侧边栏：浅灰蓝底、彩色 logo、柔和选中 */
         .sidebar {
             width: 246px; background: var(--sidebar);
@@ -867,12 +840,8 @@
             display: flex; flex-direction: row; align-items: stretch;
             gap: .9rem; overflow-x: auto; overflow-y: hidden;
             padding: .25rem .25rem .8rem; scroll-snap-type: x mandatory;
-            -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
         }
-        .ai-provider-strip::-webkit-scrollbar { height: 8px; }
-        .ai-provider-strip::-webkit-scrollbar-track { background: var(--line-soft); border-radius: 999px; }
-        .ai-provider-strip::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-        .ai-provider-strip::-webkit-scrollbar-thumb:hover { background: var(--ink-400); }
         .ai-provider-strip .ai-provider-card {
             flex: 0 0 auto; width: min(340px, 86vw); scroll-snap-align: start;
             box-sizing: border-box;
@@ -900,11 +869,16 @@
         /* 排序指示 */
         .sort-indicator.asc::after, .sort-indicator.desc::after { color: var(--accent); }
 
-        /* 全局滚动条 */
-        ::-webkit-scrollbar { width: 9px; height: 9px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #d7deea; border-radius: 9px; }
-        ::-webkit-scrollbar-thumb:hover { background: #b8c2d6; }
+        /* 全局隐藏滚动条（横向 + 纵向）：滚动仍可用滚轮 / 触屏 / 键盘 */
+        * {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        *::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+        }
 
         /* 夜间模式补充覆盖 */
         [data-theme="dark"] .login-container {
@@ -928,8 +902,6 @@
         [data-theme="dark"] .edit-btn:hover { background: rgba(96,165,250,.24); }
         [data-theme="dark"] .delete-btn { background: rgba(248,113,113,.12); color: #fca5a5; }
         [data-theme="dark"] .delete-btn:hover { background: rgba(248,113,113,.2); }
-        [data-theme="dark"] ::-webkit-scrollbar-thumb { background: #334155; }
-        [data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #475569; }
         [data-theme="dark"] [style*="background:#f7fafc"],
         [data-theme="dark"] [style*="background: #f7fafc"],
         [data-theme="dark"] [style*="background-color:#f7fafc"],
@@ -952,22 +924,6 @@
             .top-nav { display: none; }
             /* 卡片左右留一点边距，不要贴着屏幕边 */
             .page-content { padding: 0 .85rem 1.1rem; }
-            /* 滚动条平时隐藏，只在滚动时出现 */
-            .page-content,
-            .data-table,
-            .sidebar-menu,
-            .ai-provider-strip { scrollbar-color: transparent transparent; }
-            .page-content::-webkit-scrollbar-thumb,
-            .data-table::-webkit-scrollbar-thumb,
-            .sidebar-menu::-webkit-scrollbar-thumb,
-            .ai-provider-strip::-webkit-scrollbar-thumb { background: transparent; }
-            .page-content::-webkit-scrollbar-track,
-            .data-table::-webkit-scrollbar-track,
-            .sidebar-menu::-webkit-scrollbar-track,
-            .ai-provider-strip::-webkit-scrollbar-track { background: transparent; }
-            .is-scrolling { scrollbar-color: var(--ink-400) transparent; }
-            .is-scrolling::-webkit-scrollbar-thumb { background: #cbd5e1 !important; }
-            [data-theme="dark"] .is-scrolling::-webkit-scrollbar-thumb { background: #475569 !important; }
         }
     </style>
     <script>
@@ -1049,8 +1005,8 @@
             <main class="page-content">
                 <!-- 仪表盘页面 -->
                 <div id="dashboardPage" class="page-section">
-                    <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
-                        <button class="add-btn" onclick="loadDashboardData()" style="background-color:#667eea;">刷新</button>
+                    <div style="display:flex;justify-content:flex-end;margin-bottom:.85rem;">
+                        <button class="dash-refresh" type="button" onclick="loadDashboardData()">刷新</button>
                     </div>
                     <div class="dashboard-grid">
                         <div class="stat-card">
@@ -6871,18 +6827,6 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     container.classList.toggle('collapsed');
                 });
             });
-
-            // 小屏：滚动条只在滚动时出现，停下 800ms 后自动隐藏
-            let scrollHideTimer = null;
-            document.addEventListener('scroll', (e) => {
-                const el = e.target;
-                if (!el || el.nodeType !== 1 || !el.matches('.page-content, .data-table, .sidebar-menu, .ai-provider-strip')) return;
-                el.classList.add('is-scrolling');
-                clearTimeout(scrollHideTimer);
-                scrollHideTimer = setTimeout(() => {
-                    document.querySelectorAll('.is-scrolling').forEach(node => node.classList.remove('is-scrolling'));
-                }, 800);
-            }, true);
         }
     </script>
 </body>
