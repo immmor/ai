@@ -694,7 +694,8 @@
         /* 仪表盘刷新按钮：低调的次要按钮 */
         .dash-refresh {
             padding: .4rem .85rem; border: 1px solid var(--line); border-radius: 9px;
-            background: var(--surface); color: var(--ink-600); font-size: .82rem; cursor: pointer;
+            background: var(--surface); color: var(--ink-600); font-family: inherit;
+            font-size: .82rem; font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer;
         }
         .dash-refresh:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 
@@ -966,6 +967,7 @@
                     <div id="navSearchResults" class="nav-search-results"></div>
                 </div>
                 <div class="sidebar-actions">
+                    <button class="dash-refresh" type="button" onclick="loadDashboardData()">刷新</button>
                     <button class="theme-toggle sidebar-theme-toggle" type="button" aria-label="切换主题">
                         <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
                         <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
@@ -993,6 +995,7 @@
             <nav class="top-nav">
                 <h1 id="pageTitle">仪表盘</h1>
                 <div class="top-nav-actions">
+                    <button class="dash-refresh" type="button" onclick="loadDashboardData()">刷新</button>
                     <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换到黑夜模式">
                         <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
                         <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
@@ -1005,9 +1008,6 @@
             <main class="page-content">
                 <!-- 仪表盘页面 -->
                 <div id="dashboardPage" class="page-section">
-                    <div style="display:flex;justify-content:flex-end;margin-bottom:.85rem;">
-                        <button class="dash-refresh" type="button" onclick="loadDashboardData()">刷新</button>
-                    </div>
                     <div class="dashboard-grid">
                         <div class="stat-card">
                             <div class="stat-info">
@@ -3184,7 +3184,11 @@
                 'realname': '认证管理'
             };
             document.getElementById('pageTitle').textContent = pageTitles[pageName] || pageName;
-            
+
+            // 刷新按钮只在仪表盘显示
+            document.querySelectorAll('.dash-refresh').forEach(btn => {
+                btn.style.display = pageName === 'dashboard' ? '' : 'none';
+            });
         }
 
         // ===== 顶部搜索：菜单 tab + 各页面标题 =====
