@@ -536,7 +536,7 @@
             }
 
             .page-content {
-                padding: 0;
+                padding: 0 .85rem 1.1rem;
             }
 
             .menu-item {
@@ -950,7 +950,24 @@
             .sidebar-actions { display: flex; }
             .menu-item { white-space: nowrap; margin: 0; }
             .top-nav { display: none; }
-            .page-content { padding: 0; }
+            /* 卡片左右留一点边距，不要贴着屏幕边 */
+            .page-content { padding: 0 .85rem 1.1rem; }
+            /* 滚动条平时隐藏，只在滚动时出现 */
+            .page-content,
+            .data-table,
+            .sidebar-menu,
+            .ai-provider-strip { scrollbar-color: transparent transparent; }
+            .page-content::-webkit-scrollbar-thumb,
+            .data-table::-webkit-scrollbar-thumb,
+            .sidebar-menu::-webkit-scrollbar-thumb,
+            .ai-provider-strip::-webkit-scrollbar-thumb { background: transparent; }
+            .page-content::-webkit-scrollbar-track,
+            .data-table::-webkit-scrollbar-track,
+            .sidebar-menu::-webkit-scrollbar-track,
+            .ai-provider-strip::-webkit-scrollbar-track { background: transparent; }
+            .is-scrolling { scrollbar-color: var(--ink-400) transparent; }
+            .is-scrolling::-webkit-scrollbar-thumb { background: #cbd5e1 !important; }
+            [data-theme="dark"] .is-scrolling::-webkit-scrollbar-thumb { background: #475569 !important; }
         }
     </style>
     <script>
@@ -6854,6 +6871,18 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     container.classList.toggle('collapsed');
                 });
             });
+
+            // 小屏：滚动条只在滚动时出现，停下 800ms 后自动隐藏
+            let scrollHideTimer = null;
+            document.addEventListener('scroll', (e) => {
+                const el = e.target;
+                if (!el || el.nodeType !== 1 || !el.matches('.page-content, .data-table, .sidebar-menu, .ai-provider-strip')) return;
+                el.classList.add('is-scrolling');
+                clearTimeout(scrollHideTimer);
+                scrollHideTimer = setTimeout(() => {
+                    document.querySelectorAll('.is-scrolling').forEach(node => node.classList.remove('is-scrolling'));
+                }, 800);
+            }, true);
         }
     </script>
 </body>
