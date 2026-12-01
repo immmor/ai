@@ -693,10 +693,12 @@
 
         /* 仪表盘刷新按钮：低调的次要按钮 */
         .dash-refresh {
-            padding: .4rem .85rem; border: 1px solid var(--line); border-radius: 9px;
-            background: var(--surface); color: var(--ink-600); font-family: inherit;
-            font-size: .82rem; font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 34px; height: 34px; padding: 0; flex: none;
+            border: 1px solid var(--line); border-radius: 9px;
+            background: var(--surface); color: var(--ink-600); cursor: pointer;
         }
+        .dash-refresh svg { width: 16px; height: 16px; display: block; }
         .dash-refresh:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 
         /* 侧边栏：浅灰蓝底、彩色 logo、柔和选中 */
@@ -967,7 +969,9 @@
                     <div id="navSearchResults" class="nav-search-results"></div>
                 </div>
                 <div class="sidebar-actions">
-                    <button class="dash-refresh" type="button" onclick="loadDashboardData()">刷新</button>
+                    <button class="dash-refresh" type="button" onclick="loadDashboardData()" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                    </button>
                     <button class="theme-toggle sidebar-theme-toggle" type="button" aria-label="切换主题">
                         <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
                         <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
@@ -995,7 +999,9 @@
             <nav class="top-nav">
                 <h1 id="pageTitle">仪表盘</h1>
                 <div class="top-nav-actions">
-                    <button class="dash-refresh" type="button" onclick="loadDashboardData()">刷新</button>
+                    <button class="dash-refresh" type="button" onclick="loadDashboardData()" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                    </button>
                     <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换到黑夜模式">
                         <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
                         <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
