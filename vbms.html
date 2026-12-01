@@ -699,6 +699,8 @@
             background: var(--surface); color: var(--ink-600); cursor: pointer;
         }
         .dash-refresh svg { width: 16px; height: 16px; display: block; }
+        .dash-refresh.is-loading svg { animation: dashSpin .8s linear infinite; }
+        @keyframes dashSpin { to { transform: rotate(360deg); } }
         .dash-refresh:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 
         /* 侧边栏：浅灰蓝底、彩色 logo、柔和选中 */
@@ -969,7 +971,7 @@
                     <div id="navSearchResults" class="nav-search-results"></div>
                 </div>
                 <div class="sidebar-actions">
-                    <button class="dash-refresh" type="button" onclick="loadDashboardData()" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
+                    <button class="dash-refresh" type="button" onclick="refreshDashboard(this)" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                     </button>
                     <button class="theme-toggle sidebar-theme-toggle" type="button" aria-label="切换主题">
@@ -999,7 +1001,7 @@
             <nav class="top-nav">
                 <h1 id="pageTitle">仪表盘</h1>
                 <div class="top-nav-actions">
-                    <button class="dash-refresh" type="button" onclick="loadDashboardData()" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
+                    <button class="dash-refresh" type="button" onclick="refreshDashboard(this)" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                     </button>
                     <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换到黑夜模式">
@@ -2494,6 +2496,13 @@
             document.getElementById('loginForm').reset();
         }
         
+        // 刷新仪表盘：图标转圈，直到数据返回
+        function refreshDashboard(btn) {
+            if (btn.classList.contains('is-loading')) return;
+            btn.classList.add('is-loading');
+            loadDashboardData().catch(console.error).finally(() => btn.classList.remove('is-loading'));
+        }
+
         // 加载仪表盘数据
         async function loadDashboardData() {
             const now = new Date(), monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
