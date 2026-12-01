@@ -1355,8 +1355,12 @@
                     <div class="data-table" style="margin-top: 1rem;">
                         <div class="table-header">
                             <h3>节点链接管理</h3>
-                            <button class="add-btn" onclick="loadLinks()" style="background-color: #4299e1;">刷新</button>
-                            <button class="add-btn" onclick="openNodeModal()" style="background-color: #48bb78;">添加节点</button>
+                            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                <input type="text" id="nodeLinkSearchInput" placeholder="搜索 ID / 邮箱 / 密码 / 类型 / 链接 / 到期时间" oninput="filterNodeLinks()" style="padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px; width: 320px; max-width: 100%;">
+                                <span id="nodeLinkSearchResultInfo" style="color: #718096; font-size: 0.85rem;"></span>
+                                <button class="add-btn" onclick="loadLinks()" style="background-color: #4299e1;">刷新</button>
+                                <button class="add-btn" onclick="openNodeModal()" style="background-color: #48bb78;">添加节点</button>
+                            </div>
                         </div>
                         <table>
                             <thead>
@@ -4881,32 +4885,52 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
 
         async function loadLinks() {
             const result = await newApiRequest('/api/node', 'GET');
+            window.currentNodeList = result.code === 200 && Array.isArray(result.data) ? result.data : [];
+            filterNodeLinks();
+        }
+
+        function filterNodeLinks() {
+            const keyword = (document.getElementById('nodeLinkSearchInput')?.value || '').trim().toLowerCase();
+            const all = window.currentNodeList || [];
+            const filtered = keyword ? all.filter(node => {
+                const searchable = [
+                    node.id, node.email, node.password, node.type,
+                    node.clash_link, node.v2ray_link, node.expire_date
+                ].map(value => String(value || '')).join(' ').toLowerCase();
+                return searchable.includes(keyword);
+            }) : all;
+            renderNodeLinks(filtered, all.length);
+        }
+
+        function renderNodeLinks(list, total) {
             const tbody = document.getElementById('linksTableBody');
-            if (result.code === 200 && result.data.length > 0) {
-                window.currentNodeList = result.data;
-                tbody.innerHTML = result.data.map(node => `
-                    <tr>
-                        <td>${node.id}</td>
-                        <td>${node.email}</td>
-                        <td>${node.password}</td>
-                        <td>${node.type}</td>
-                        <td style="max-width: 300px; word-break: break-all; font-size: 0.85rem;">${node.clash_link || '-'}</td>
-                        <td style="max-width: 300px; word-break: break-all; font-size: 0.85rem;">${node.v2ray_link || '-'}</td>
-                        <td>${node.expire_date || '-'}</td>
-                        <td style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 0.5rem 0;">
-                            <button class="action-btn edit-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="editNode(${node.id})">编辑</button>
-                            <button class="action-btn delete-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="deleteNode(${node.id})">删除</button>
-                            <button class="action-btn" style="background-color:#ed8936;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'month')">替换月链接</button>
-                            <button class="action-btn" style="background-color:#ed8936;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'year')">替换年链接</button>
-                            <button class="action-btn" style="background-color:#9f7aea;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="openReplaceLinkUsers(${node.id})">替换</button>
-                            <button class="action-btn delete-btn" style="font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="clearNodeLinks(${node.id})">清空链接</button>
-                        </td>
-                    </tr>
-                `).join('');
-            } else {
-                window.currentNodeList = [];
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">暂无节点数据</td></tr>';
+            const info = document.getElementById('nodeLinkSearchResultInfo');
+            if (info) {
+                info.textContent = list.length === total ? `共 ${total} 个节点` : `找到 ${list.length} / ${total} 个节点`;
             }
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">${total ? '没有匹配的节点' : '暂无节点数据'}</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(node => `
+                <tr>
+                    <td>${node.id}</td>
+                    <td>${node.email}</td>
+                    <td>${node.password}</td>
+                    <td>${node.type}</td>
+                    <td style="max-width: 300px; word-break: break-all; font-size: 0.85rem;">${node.clash_link || '-'}</td>
+                    <td style="max-width: 300px; word-break: break-all; font-size: 0.85rem;">${node.v2ray_link || '-'}</td>
+                    <td>${node.expire_date || '-'}</td>
+                    <td style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 0.5rem 0;">
+                        <button class="action-btn edit-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="editNode(${node.id})">编辑</button>
+                        <button class="action-btn delete-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="deleteNode(${node.id})">删除</button>
+                        <button class="action-btn" style="background-color:#ed8936;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'month')">替换月链接</button>
+                        <button class="action-btn" style="background-color:#ed8936;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'year')">替换年链接</button>
+                        <button class="action-btn" style="background-color:#9f7aea;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="openReplaceLinkUsers(${node.id})">替换</button>
+                        <button class="action-btn delete-btn" style="font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="clearNodeLinks(${node.id})">清空链接</button>
+                    </td>
+                </tr>
+            `).join('');
         }
 
         function openNodeModal(id) {
