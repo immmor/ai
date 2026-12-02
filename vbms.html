@@ -3923,19 +3923,19 @@
             if (!el) return;
             if (userTotal === 0) { el.innerHTML = ''; return; }
             const wrap = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 4px;font-size:14px;color:#4a5568;';
-            const btn = 'padding:6px 12px;border:1px solid #e2e8f0;background:#fff;border-radius:6px;cursor:pointer;';
-            const btnDis = 'padding:6px 12px;border:1px solid #e2e8f0;background:#f7fafc;color:#cbd5e0;border-radius:6px;cursor:not-allowed;';
+            const btn = 'width:32px;height:32px;padding:0;line-height:1;border:1px solid #e2e8f0;background:#fff;border-radius:6px;cursor:pointer;';
+            const btnDis = 'width:32px;height:32px;padding:0;line-height:1;border:1px solid #e2e8f0;background:#f7fafc;color:#cbd5e0;border-radius:6px;cursor:not-allowed;';
             const input = 'width:60px;padding:6px;border:1px solid #e2e8f0;border-radius:6px;text-align:center;';
-            const sel = 'padding:6px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;';
+            const sel = 'padding:3px 6px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;appearance:none;-webkit-appearance:none;';
             let html = '<div style="' + wrap + '">';
-            html += '<div>共 ' + userTotal + ' 条 · 第 ' + userPage + ' / ' + userPages + ' 页</div>';
+            html += '<div>共 ' + userTotal + ' · ' + userPage + '/' + userPages + '</div>';
             html += '<div style="display:flex;align-items:center;gap:8px;">';
             html += '<button aria-label="上一页" style="' + (userPage <= 1 ? btnDis : btn) + '" ' + (userPage <= 1 ? 'disabled' : 'onclick="goUserPage(' + (userPage - 1) + ')"') + '>&lt;</button>';
             html += '<input type="number" min="1" max="' + userPages + '" value="' + userPage + '" style="' + input + '" onchange="goUserPage(this.value)">';
             html += '<button aria-label="下一页" style="' + (userPage >= userPages ? btnDis : btn) + '" ' + (userPage >= userPages ? 'disabled' : 'onclick="goUserPage(' + (userPage + 1) + ')"') + '>&gt;</button>';
             html += '<select style="' + sel + '" onchange="changeUserPageSize(this.value)">';
             [10, 20, 50, 100].forEach(function (sz) {
-                html += '<option value="' + sz + '"' + (sz === userPageSize ? ' selected' : '') + '>' + sz + ' 条/页</option>';
+                html += '<option value="' + sz + '"' + (sz === userPageSize ? ' selected' : '') + '>' + sz + '/页</option>';
             });
             html += '</select>';
             html += '</div></div>';
