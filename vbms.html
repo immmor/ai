@@ -776,10 +776,10 @@
         .logout-btn:hover { background: #fef2f2; color: #d64545; border-color: #fadbd8; }
 
         /* 内容区 */
-        .page-content { display: flex; flex-direction: column; min-height: 0; padding: 2rem 2.2rem; background: var(--canvas); }
+        .page-content { display: flex; flex-direction: column; padding: 2rem 2.2rem; background: var(--canvas); }
         @media (min-width: 769px) {
-            #usersPage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-            #usersPage .data-table { flex: 0 1 auto; min-height: 0; max-height: none; }
+            #usersPage { flex: 1; min-height: 0; }
+            #usersPage .data-table { max-height: 100%; }
         }
         .dashboard-grid { gap: 1.25rem; margin-bottom: 1.5rem; }
 
@@ -3181,7 +3181,7 @@
             // 显示选中页面
             const selectedPage = document.getElementById(pageName + 'Page');
             if (selectedPage) {
-                selectedPage.style.display = pageName === 'users' ? '' : 'block';
+                selectedPage.style.display = 'block';
             }
 
             // 游戏管理数据改为手动刷新（页面上的刷新按钮），不再自动加载
