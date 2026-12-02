@@ -791,7 +791,7 @@
         #userPagination input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
         #userPagination input[type="number"]::-webkit-inner-spin-button,
         #userPagination input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        #userPagination select { appearance: none; -webkit-appearance: none; -moz-appearance: none; background-image: none !important; padding-right: 6px !important; }
+        #userPagination select { appearance: none; -webkit-appearance: none; -moz-appearance: none; background-image: none !important; padding: 0 5px !important; }
         .dashboard-grid { gap: 1.25rem; margin-bottom: 1.5rem; }
 
         /* 统计卡片：多层次阴影 */
@@ -3936,17 +3936,19 @@
             const el = document.getElementById('userPagination');
             if (!el) return;
             if (userTotal === 0) { el.innerHTML = ''; return; }
-            const wrap = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 4px;font-size:14px;color:#4a5568;';
-            const btn = 'width:28px;height:28px;padding:0;line-height:1;border:1px solid #e2e8f0;background:#fff;border-radius:6px;cursor:pointer;';
-            const btnDis = 'width:28px;height:28px;padding:0;line-height:1;border:1px solid #e2e8f0;background:#f7fafc;color:#cbd5e0;border-radius:6px;cursor:not-allowed;';
+            const wrap = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;font-size:14px;color:#4a5568;';
+            const btn = 'width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid #e2e8f0;background:#fff;border-radius:6px;cursor:pointer;';
+            const btnDis = 'width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid #e2e8f0;background:#f7fafc;color:#cbd5e0;border-radius:6px;cursor:not-allowed;';
             const input = 'width:48px;height:28px;padding:0 5px;border:1px solid #e2e8f0;border-radius:6px;text-align:center;';
-            const sel = 'height:28px;padding:0 6px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;font-size:11px;appearance:none;-webkit-appearance:none;';
+            const sel = 'height:28px;padding:0 5px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;font-size:11px;appearance:none;-webkit-appearance:none;';
+            const prevIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+            const nextIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
             let html = '<div style="' + wrap + '">';
             html += '<div>共 ' + userTotal + ' · ' + userPage + '/' + userPages + '</div>';
             html += '<div style="display:flex;align-items:center;gap:8px;">';
-            html += '<button aria-label="上一页" style="' + (userPage <= 1 ? btnDis : btn) + '" ' + (userPage <= 1 ? 'disabled' : 'onclick="goUserPage(' + (userPage - 1) + ')"') + '>&lt;</button>';
+            html += '<button aria-label="上一页" style="' + (userPage <= 1 ? btnDis : btn) + '" ' + (userPage <= 1 ? 'disabled' : 'onclick="goUserPage(' + (userPage - 1) + ')"') + '>' + prevIcon + '</button>';
             html += '<input type="number" min="1" max="' + userPages + '" value="' + userPage + '" style="' + input + '" onchange="goUserPage(this.value)">';
-            html += '<button aria-label="下一页" style="' + (userPage >= userPages ? btnDis : btn) + '" ' + (userPage >= userPages ? 'disabled' : 'onclick="goUserPage(' + (userPage + 1) + ')"') + '>&gt;</button>';
+            html += '<button aria-label="下一页" style="' + (userPage >= userPages ? btnDis : btn) + '" ' + (userPage >= userPages ? 'disabled' : 'onclick="goUserPage(' + (userPage + 1) + ')"') + '>' + nextIcon + '</button>';
             html += '<select style="' + sel + '" onchange="changeUserPageSize(this.value)">';
             [10, 20, 50, 100].forEach(function (sz) {
                 html += '<option value="' + sz + '"' + (sz === userPageSize ? ' selected' : '') + '>' + sz + '/页</option>';
