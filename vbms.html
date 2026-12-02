@@ -93,6 +93,10 @@
             display: flex;
             min-height: 100vh;
         }
+        @media (min-width: 769px) {
+            body { overflow: hidden; }
+            .main-container { height: 100vh; min-height: 0; }
+        }
 
         /* 侧边栏样式 */
         .sidebar {
@@ -939,8 +943,8 @@
             .sidebar-actions { display: flex; }
             .menu-item { white-space: nowrap; margin: 0; }
             .top-nav { display: none; }
-            /* 卡片左右留一点边距，不要贴着屏幕边 */
-            .page-content { padding: 0 .5rem 1.1rem; }
+            /* 卡片四周留相同边距，不要贴着屏幕边 */
+            .page-content { padding: .5rem; }
         }
     </style>
     <script>
