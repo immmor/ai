@@ -781,6 +781,7 @@
             #usersPage { flex: 1; min-height: 0; }
             #usersPage .data-table { max-height: 100%; }
         }
+        #userPagination { position: sticky; left: 0; bottom: 0; z-index: 4; background: var(--surface); border-top: 1px solid var(--line); }
         .dashboard-grid { gap: 1.25rem; margin-bottom: 1.5rem; }
 
         /* 统计卡片：多层次阴影 */
@@ -3929,9 +3930,9 @@
             let html = '<div style="' + wrap + '">';
             html += '<div>共 ' + userTotal + ' 条 · 第 ' + userPage + ' / ' + userPages + ' 页</div>';
             html += '<div style="display:flex;align-items:center;gap:8px;">';
-            html += '<button style="' + (userPage <= 1 ? btnDis : btn) + '" ' + (userPage <= 1 ? 'disabled' : 'onclick="goUserPage(' + (userPage - 1) + ')"') + '>上一页</button>';
+            html += '<button aria-label="上一页" style="' + (userPage <= 1 ? btnDis : btn) + '" ' + (userPage <= 1 ? 'disabled' : 'onclick="goUserPage(' + (userPage - 1) + ')"') + '>&lt;</button>';
             html += '<input type="number" min="1" max="' + userPages + '" value="' + userPage + '" style="' + input + '" onchange="goUserPage(this.value)">';
-            html += '<button style="' + (userPage >= userPages ? btnDis : btn) + '" ' + (userPage >= userPages ? 'disabled' : 'onclick="goUserPage(' + (userPage + 1) + ')"') + '>下一页</button>';
+            html += '<button aria-label="下一页" style="' + (userPage >= userPages ? btnDis : btn) + '" ' + (userPage >= userPages ? 'disabled' : 'onclick="goUserPage(' + (userPage + 1) + ')"') + '>&gt;</button>';
             html += '<select style="' + sel + '" onchange="changeUserPageSize(this.value)">';
             [10, 20, 50, 100].forEach(function (sz) {
                 html += '<option value="' + sz + '"' + (sz === userPageSize ? ' selected' : '') + '>' + sz + ' 条/页</option>';
