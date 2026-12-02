@@ -943,8 +943,12 @@
             .sidebar-actions { display: flex; }
             .menu-item { white-space: nowrap; margin: 0; }
             .top-nav { display: none; }
+            body { overflow: hidden; }
+            .main-container { height: 100vh; min-height: 0; }
             /* 卡片四周留相同边距，不要贴着屏幕边 */
             .page-content { padding: .5rem; }
+            #usersPage { flex: 1; min-height: 0; }
+            #usersPage .data-table { flex: 0 1 auto; min-height: 0; max-height: 100%; }
         }
     </style>
     <script>
