@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KINETIX · 极序中枢 | 旗舰级工业决策与调度中台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '"Noto Sans SC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* =====================================================================
+           1. 瑞士艺术馆级双主题 CSS 变量系统 (Alabaster Light & Monolith Dark)
+           ===================================================================== */
+        :root, [data-theme="light"] {
+            --bg-canvas: #F6F6F4;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #EFEFED;
+            --bg-hover: #F2F2EF;
+            --border-hairline: #E4E4E0;
+            --border-strong: #111111;
+            --ink-primary: #111111;
+            --ink-secondary: #6E6E68;
+            --ink-muted: #9A9A92;
+            --accent-blue: #0047FF;
+            --accent-blue-soft: rgba(0, 71, 255, 0.08);
+            --accent-lime: #B8FF3B;
+            --accent-lime-ink: #111111;
+            --grid-line: rgba(17, 17, 17, 0.04);
+            --tooltip-bg: rgba(255, 255, 255, 0.96);
+        }
+
+        [data-theme="dark"] {
+            --bg-canvas: #0D0D0D;
+            --bg-surface: #141414;
+            --bg-subtle: #1A1A1A;
+            --bg-hover: #1E1E1E;
+            --border-hairline: #242424;
+            --border-strong: #F2F2F0;
+            --ink-primary: #F2F2F0;
+            --ink-secondary: #9E9E98;
+            --ink-muted: #666660;
+            --accent-blue: #2962FF;
+            --accent-blue-soft: rgba(41, 98, 255, 0.14);
+            --accent-lime: #B8FF3B;
+            --accent-lime-ink: #0D0D0D;
+            --grid-line: rgba(255, 255, 255, 0.035);
+            --tooltip-bg: rgba(20, 20, 20, 0.96);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            transition: background-color 0.28s cubic-bezier(0.16, 1, 0.3, 1), color 0.28s ease;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 等宽数字，保证动态跳动与表格纵列绝对齐平 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 精密建筑边框类 */
+        .arch-surface {
+            background-color: var(--bg-surface);
+            transition: background-color 0.28s ease, border-color 0.28s ease;
+        }
+        .arch-subtle {
+            background-color: var(--bg-subtle);
+        }
+        .arch-border {
+            border-color: var(--border-hairline);
+        }
+        .arch-hover:hover {
+            background-color: var(--bg-hover);
+        }
+        .ink-primary { color: var(--ink-primary); }
+        .ink-secondary { color: var(--ink-secondary); }
+        .ink-muted { color: var(--ink-muted); }
+
+        /* 瑞士大写追踪微标签 */
+        .swiss-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+
+        /* 克莱因电光蓝主按钮 */
+        .btn-klein {
+            background-color: var(--accent-blue);
+            color: #FFFFFF;
+            transition: opacity 0.2s ease, transform 0.15s ease;
+        }
+        .btn-klein:hover {
+            opacity: 0.9;
+        }
+        .btn-klein:active {
+            transform: translateY(1px);
+        }
+
+        /* 赛博青柠脉冲指示灯 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            70% { transform: scale(2.1); opacity: 0; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
+        .lime-pulse::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background-color: var(--accent-lime);
+            animation: pulse-ring 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+        }
+
+        /* 曲线平滑过渡 */
+        .spline-transition {
+            transition: d 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 自定义极简细滚动条 */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-hairline);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--ink-muted);
+        }
+
+        /* 滑块控件工业化样式 */
+        input[type="range"].swiss-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 2px;
+            background: var(--border-hairline);
+            outline: none;
+        }
+        input[type="range"].swiss-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            background: var(--accent-blue);
+            cursor: pointer;
+            border: 2px solid var(--bg-surface);
+            box-shadow: 0 0 0 1px var(--accent-blue);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- 移动端侧边栏遮罩 -->
+    <div id="mobile-overlay" onclick="toggleMobileNav()" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-30 hidden lg:hidden"></div>
+
+    <!-- =====================================================================
+         左侧建筑感导航栏 (240px 固定网格 / 移动端抽屉)
+         ===================================================================== -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-60 arch-surface border-r arch-border flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0 select-none">
+        <div>
+            <!-- 顶部品牌标识：博朗/瑞士网格风格 -->
+            <div class="h-16 px-5 border-b arch-border flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <!-- 精密几何标志 -->
+                    <div class="w-7 h-7 flex items-center justify-center border border-current relative" style="color: var(--ink-primary);">
+                        <div class="w-2.5 h-2.5" style="background-color: var(--accent-blue);"></div>
+                        <div class="w-1.5 h-1.5 absolute -top-0.5 -right-0.5" style="background-color: var(--accent-lime);"></div>
+                    </div>
+                    <div>
+                        <div class="text-sm font-semibold tracking-[0.22em] leading-none">KINETIX</div>
+                        <div class="swiss-tag mt-1" style="font-size: 9px;">极序中枢 · OS 4.2</div>
+                    </div>
+                </div>
+                <button onclick="toggleMobileNav()" class="lg:hidden p-1.5 ink-secondary hover:ink-primary">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- 导航分组标头 -->
+            <div class="px-5 pt-6 pb-2 flex items-center justify-between">
+                <span class="swiss-tag">NAVIGATION // 模块</span>
+                <span class="swiss-tag">01—05</span>
+            </div>
+
+            <!-- 导航菜单 -->
+            <nav class="px-3 space-y-0.5" id="nav-list">
+                <button onclick="switchView(this, '01', '总览驾驶舱', 'OVERVIEW & TELEMETRY')" class="nav-btn active w-full flex items-center justify-between px-3 py-2.5 text-left transition-colors relative" style="background-color: var(--accent-blue-soft); color: var(--accent-blue);">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono text-[11px] font-semibold">01</span>
+                        <span class="text-xs font-medium tracking-wide">总览驾驶舱</span>
+                    </div>
+                    <span class="w-1.5 h-1.5" style="background-color: var(--accent-blue);"></span>
+                </button>
+
+                <button onclick="switchView(this, '02', '算力节点矩阵', 'COMPUTE NODE MATRIX')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-left ink-secondary arch-hover transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono text-[11px] ink-muted">02</span>
+                        <span class="text-xs font-medium tracking-wide">算力节点矩阵</span>
+                    </div>
+                    <span class="font-mono text-[10px] ink-muted">1428</span>
+                </button>
+
+                <button onclick="switchView(this, '03', '全球流量拓扑', 'TRAFFIC & ROUTING FLOW')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-left ink-secondary arch-hover transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono text-[11px] ink-muted">03</span>
+                        <span class="text-xs font-medium tracking-wide">全球流量拓扑</span>
+                    </div>
+                </button>
+
+                <button onclick="switchView(this, '04', '清算账本审计', 'LEDGER & SETTLEMENT')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-left ink-secondary arch-hover transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono text-[11px] ink-muted">04</span>
+                        <span class="text-xs font-medium tracking-wide">清算账本审计</span>
+                    </div>
+                    <span class="px-1.5 py-0.5 font-mono text-[9px] font-semibold" style="background-color: var(--accent-lime); color: var(--accent-lime-ink);">NEW</span>
+                </button>
+
+                <button onclick="switchView(this, '05', '底层架构治理', 'SYSTEM CONFIGURATION')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-left ink-secondary arch-hover transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono text-[11px] ink-muted">05</span>
+                        <span class="text-xs font-medium tracking-wide">底层架构治理</span>
+                    </div>
+                </button>
+            </nav>
+
+            <!-- 侧边栏工业遥测微组件 -->
+            <div class="mx-4 mt-8 p-3.5 border arch-border arch-subtle">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="swiss-tag">SYNC ENGINE</span>
+                    <span class="font-mono text-[10px] font-medium" style="color: var(--accent-blue);">ACTIVE</span>
+                </div>
+                <div class="text-xs font-medium ink-primary tabular-nums">ZURICH — HKG — TYO</div>
+                <div class="mt-2.5 w-full h-1 bg-black/10 dark:bg-white/10 overflow-hidden">
+                    <div class="h-full transition-all duration-700" style="width: 86%; background-color: var(--accent-blue);"></div>
+                </div>
+                <div class="flex justify-between mt-1.5 font-mono text-[10px] ink-muted tabular-nums">
+                    <span>BANDWIDTH</span>
+                    <span>86.4 GBPS</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部操作员档案卡 -->
+        <div class="p-4 border-t arch-border">
+            <div class="flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 border arch-border flex items-center justify-center font-mono text-xs font-semibold shrink-0" style="background-color: var(--bg-subtle);">
+                        SL
+                    </div>
+                    <div class="truncate">
+                        <div class="text-xs font-medium ink-primary truncate">沈临 · S. Lin</div>
+                        <div class="swiss-tag truncate" style="font-size: 9px;">CHIEF ARCHITECT</div>
+                    </div>
+                </div>
+                <button onclick="openCommandModal()" title="全局指令台" class="p-1.5 border arch-border arch-hover ink-secondary">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="1.75" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- =====================================================================
+         右侧主工作台容器
+         ===================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+        
+        <!-- 顶部工具栏 (64px 高度，1px 底边框) -->
+        <header class="sticky top-0 z-20 h-16 px-4 sm:px-8 arch-surface border-b arch-border flex items-center justify-between gap-3">
+            
+            <!-- 左侧：移动端菜单 + 实时集群状态指示器 + 面包屑 -->
+            <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+                <button onclick="toggleMobileNav()" class="lg:hidden p-2 border arch-border arch-hover">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+
+                <!-- 赛博青柠实时呼吸灯 -->
+                <div class="flex items-center gap-2.5 px-2.5 py-1 border arch-border arch-subtle shrink-0">
+                    <span class="relative w-2 h-2 rounded-full lime-pulse" style="background-color: var(--accent-lime);"></span>
+                    <span class="font-mono text-[10px] font-medium tracking-wider uppercase ink-primary">CLUSTER NOMINAL · 99.998%</span>
+                </div>
+
+                <!-- 路径面包屑 -->
+                <div class="hidden xl:flex items-center gap-2 font-mono text-[11px] ink-muted truncate">
+                    <span>ROOT</span>
+                    <span>/</span>
+                    <span id="header-index" class="ink-primary font-semibold">01</span>
+                    <span>/</span>
+                    <span id="header-en-title" class="uppercase">OVERVIEW & TELEMETRY</span>
+                </div>
+            </div>
+
+            <!-- 右侧：⌘K 搜索触发器 + 日夜主题切换 + 导出报表按钮 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                
+                <!-- ⌘K 全局指令发射器 -->
+                <button onclick="openCommandModal()" class="flex items-center justify-between gap-4 px-3 py-1.5 border arch-border arch-subtle arch-hover text-xs transition-colors sm:w-52 lg:w-64">
+                    <span class="flex items-center gap-2 ink-secondary truncate">
+                        <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--accent-blue);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <span class="truncate">搜索节点或执行指令...</span>
+                    </span>
+                    <kbd class="font-mono text-[10px] px-1.5 py-0.5 border arch-border arch-surface ink-primary shrink-0">⌘K</kbd>
+                </button>
+
+                <!-- 日间雪花石膏白 / 深夜建筑师黑 切换开关 -->
+                <button id="theme-toggle-btn" onclick="toggleTheme()" title="切换日间/暗夜极简主题" class="px-2.5 py-1.5 border arch-border arch-surface arch-hover flex items-center gap-2 text-xs font-mono transition-colors shrink-0">
+                    <span id="theme-icon-sun" class="w-3.5 h-3.5 flex items-center justify-center">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-width="1.8"/><path stroke-linecap="square" stroke-width="1.8" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                    </span>
+                    <span id="theme-label" class="hidden sm:inline text-[10px] tracking-wider uppercase">ALABASTER</span>
+                </button>
+
+                <!-- 导出报表主操作按钮 -->
+                <button onclick="exportSnapshot()" class="btn-klein px-3.5 py-1.5 text-xs font-mono font-medium tracking-wider uppercase flex items-center gap-2 shrink-0 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                    <span class="hidden sm:inline">EXPORT</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- =================================================================
+             主内容网格画布
+             ================================================================= -->
+        <main class="flex-1 p-4 sm:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+            
+            <!-- 页面标题栏与时间周期选择器 -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
+                <div>
+                    <div class="swiss-tag mb-1.5">TELEMETRY & RESOURCE ORCHESTRATION // 实时遥测</div>
+                    <h1 id="main-page-heading" class="text-2xl sm:text-3xl font-medium tracking-tight ink-primary">
+                        总览驾驶舱
+                    </h1>
+                </div>
+
+                <!-- 精密时间跨度切换器 (1H / 24H / 7D / 30D / YTD) -->
+                <div class="inline-flex border arch-border arch-surface p-0.5 self-start md:self-auto" id="timeframe-switcher">
+                    <button onclick="setTimeframe('1H')" data-tf="1H" class="tf-btn px-3 py-1.5 font-mono text-xs ink-secondary arch-hover transition-colors">1H</button>
+                    <button onclick="setTimeframe('24H')" data-tf="24H" class="tf-btn px-3 py-1.5 font-mono text-xs font-semibold text-white transition-colors" style="background-color: var(--accent-blue);">24H</button>
+                    <button onclick="setTimeframe('7D')" data-tf="7D" class="tf-btn px-3 py-1.5 font-mono text-xs ink-secondary arch-hover transition-colors">7D</button>
+                    <button onclick="setTimeframe('30D')" data-tf="30D" class="tf-btn px-3 py-1.5 font-mono text-xs ink-secondary arch-hover transition-colors">30D</button>
+                    <button onclick="setTimeframe('YTD')" data-tf="YTD" class="tf-btn px-3 py-1.5 font-mono text-xs ink-secondary arch-hover transition-colors">YTD</button>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 模块 1：4 列建筑感 KPI 核心指标矩阵 (1px 精细分割线)
+                 ============================================================= -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border arch-border arch-surface divide-y sm:divide-y-0 sm:divide-x arch-border">
+                
+                <!-- KPI 01: 总吞吐量 -->
+                <div class="p-6 flex flex-col justify-between arch-hover transition-colors group">
+                    <div class="flex items-center justify-between">
+                        <span class="swiss-tag">01 // GROSS THROUGHPUT</span>
+                        <span id="kpi-1-badge" class="font-mono text-[11px] font-semibold px-1.5 py-0.5 tabular-nums" style="background-color: var(--accent-lime); color: var(--accent-lime-ink);">+14.8%</span>
+                    </div>
+                    <div class="my-4">
+                        <div class="text-xs ink-secondary mb-1">累计清算总吞吐量</div>
+                        <div id="kpi-1-val" class="text-3xl sm:text-[32px] font-light tracking-tight ink-primary tabular-nums">
+                            ¥48,920,400
+                        </div>
+                    </div>
+                    <div class="flex items-end justify-between pt-2 border-t arch-border">
+                        <span class="font-mono text-[10px] ink-muted tabular-nums">VS PREV: ¥42.61M</span>
+                        <!-- 极简矢量微折线 -->
+                        <svg class="w-20 h-6 overflow-visible" viewBox="0 0 80 24">
+                            <polyline id="spark-1" fill="none" stroke="var(--accent-blue)" stroke-width="1.6" points="0,20 14,17 28,19 42,11 56,13 70,5 80,2"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- KPI 02: 在线算力节点 -->
+                <div class="p-6 flex flex-col justify-between arch-hover transition-colors">
+                    <div class="flex items-center justify-between">
+                        <span class="swiss-tag">02 // NEURAL NODES</span>
+                        <span id="kpi-2-badge" class="font-mono text-[11px] font-medium px-1.5 py-0.5 border arch-border tabular-nums" style="color: var(--accent-blue);">99.17%</span>
+                    </div>
+                    <div class="my-4">
+                        <div class="text-xs ink-secondary mb-1">在线高频算力节点</div>
+                        <div id="kpi-2-val" class="text-3xl sm:text-[32px] font-light tracking-tight ink-primary tabular-nums">
+                            1,428 <span class="text-base ink-muted font-normal">/ 1,440</span>
+                        </div>
+                    </div>
+                    <div class="flex items-end justify-between pt-2 border-t arch-border">
+                        <span class="font-mono text-[10px] ink-muted tabular-nums">STANDBY: 12 UNITS</span>
+                        <svg class="w-20 h-6 overflow-visible" viewBox="0 0 80 24">
+                            <polyline id="spark-2" fill="none" stroke="var(--accent-blue)" stroke-width="1.6" points="0,14 14,14 28,12 42,12 56,8 70,9 80,6"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- KPI 03: P99 响应延迟 -->
+                <div class="p-6 flex flex-col justify-between arch-hover transition-colors sm:border-t xl:border-t-0">
+                    <div class="flex items-center justify-between">
+                        <span class="swiss-tag">03 // P99 LATENCY</span>
+                        <span id="kpi-3-badge" class="font-mono text-[11px] font-semibold px-1.5 py-0.5 tabular-nums" style="background-color: var(--accent-lime); color: var(--accent-lime-ink);">-2.3 MS</span>
+                    </div>
+                    <div class="my-4">
+                        <div class="text-xs ink-secondary mb-1">全球边缘核心响应延迟</div>
+                        <div id="kpi-3-val" class="text-3xl sm:text-[32px] font-light tracking-tight ink-primary tabular-nums">
+                            11.4 <span class="text-base ink-muted font-normal">ms</span>
+                        </div>
+                    </div>
+                    <div class="flex items-end justify-between pt-2 border-t arch-border">
+                        <span class="font-mono text-[10px] ink-muted tabular-nums">SLA TARGET &lt; 15.0MS</span>
+                        <svg class="w-20 h-6 overflow-visible" viewBox="0 0 80 24">
+                            <polyline id="spark-3" fill="none" stroke="var(--accent-blue)" stroke-width="1.6" points="0,6 14,9 28,8 42,14 56,12 70,18 80,19"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- KPI 04: 资源利用净率 -->
+                <div class="p-6 flex flex-col justify-between arch-hover transition-colors sm:border-t xl:border-t-0">
+                    <div class="flex items-center justify-between">
+                        <span class="swiss-tag">04 // NET EFFICIENCY</span>
+                        <span id="kpi-4-badge" class="font-mono text-[11px] font-medium px-1.5 py-0.5 border arch-border tabular-nums" style="color: var(--accent-blue);">OPTIMAL</span>
+                    </div>
+                    <div class="my-4">
+                        <div class="text-xs ink-secondary mb-1">算力集群能源与利用净率</div>
+                        <div id="kpi-4-val" class="text-3xl sm:text-[32px] font-light tracking-tight ink-primary tabular-nums">
+                            94.82<span class="text-lg ink-muted font-normal">%</span>
+                        </div>
+                    </div>
+                    <div class="flex items-end justify-between pt-2 border-t arch-border">
+                        <span class="font-mono text-[10px] ink-muted tabular-nums">PUE INDEX: 1.08</span>
+                        <svg class="w-20 h-6 overflow-visible" viewBox="0 0 80 24">
+                            <polyline id="spark-4" fill="none" stroke="var(--accent-blue)" stroke-width="1.6" points="0,18 14,15 28,13 42,10 56,7 70,6 80,4"/>
+                        </svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 模块 2：主遥测可视化画布 (克莱因蓝交互式样条面积曲线)
+                 ============================================================= -->
+            <section class="border arch-border arch-surface p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b arch-border">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-2" style="background-color: var(--accent-blue);"></span>
+                            <h2 class="text-sm font-semibold tracking-wide uppercase">实时算力吞吐与响应向量 // TELEMETRY VECTOR</h2>
+                        </div>
+                        <p class="text-xs ink-secondary mt-1">悬停或点击任意时间刻度坐标，检视主链吞吐峰值与基准对照偏差</p>
+                    </div>
+
+                    <!-- 图表维度模式切换 -->
+                    <div class="inline-flex border arch-border p-0.5 self-start">
+                        <button id="mode-throughput" onclick="switchChartMode('throughput')" class="px-3 py-1.5 font-mono text-[11px] font-medium text-white transition-colors" style="background-color: var(--accent-blue);">
+                            THROUGHPUT VECTOR
+                        </button>
+                        <button id="mode-latency" onclick="switchChartMode('latency')" class="px-3 py-1.5 font-mono text-[11px] font-medium ink-secondary arch-hover transition-colors">
+                            LATENCY PROFILE
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 图表元信息图例条 -->
+                <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 text-xs font-mono">
+                    <div class="flex items-center gap-6">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-0.5" style="background-color: var(--accent-blue);"></span>
+                            <span id="legend-primary-text" class="ink-primary">实时吞吐量 (GB/s)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-0.5 border-t border-dashed" style="border-color: var(--ink-muted);"></span>
+                            <span class="ink-secondary">历史同期基准 (BASELINE)</span>
+                        </div>
+                    </div>
+                    <div class="ink-muted text-[11px] tabular-nums" id="chart-peak-readout">
+                        PEAK: 148.6 GB/S · AVG: 112.4 GB/S
+                    </div>
+                </div>
+
+                <!-- 响应式 SVG 矢量图表容器 -->
+                <div id="chart-wrapper" class="relative w-full h-64 sm:h-80 mt-2 select-none">
+                    <svg id="telemetry-svg" class="w-full h-full overflow-visible" viewBox="0 0 960 280" preserveAspectRatio="none">
+                        <defs>
+                            <linearGradient id="kleinGradient" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#0047FF" stop-opacity="0.22"/>
+                                <stop offset="85%" stop-color="#0047FF" stop-opacity="0.01"/>
+                                <stop offset="100%" stop-color="#0047FF" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- 水平参考刻度线 (1px 工业细线) -->
+                        <g id="svg-grid-lines"></g>
+
+                        <!-- Y 轴数值标签 -->
+                        <g id="svg-y-labels" class="font-mono text-[10px] tabular-nums"></g>
+
+                        <!-- 历史基准虚线 -->
+                        <path id="svg-baseline-path" class="spline-transition" fill="none" stroke="var(--ink-muted)" stroke-width="1.25" stroke-dasharray="4 4" opacity="0.65"/>
+
+                        <!-- 主曲线下方渐变填充 -->
+                        <path id="svg-area-path" class="spline-transition" fill="url(#kleinGradient)"/>
+
+                        <!-- 主克莱因蓝样条曲线 -->
+                        <path id="svg-main-path" class="spline-transition" fill="none" stroke="var(--accent-blue)" stroke-width="2.25"/>
+
+                        <!-- X 轴时间刻度 -->
+                        <g id="svg-x-labels" class="font-mono text-[10px] tabular-nums"></g>
+
+                        <!-- 交互十字准星 -->
+                        <line id="svg-crosshair-v" x1="0" y1="10" x2="0" y2="245" stroke="var(--accent-blue)" stroke-width="1" stroke-dasharray="2 2" opacity="0"/>
+                        <line id="svg-crosshair-h" x1="48" y1="0" x2="945" y2="0" stroke="var(--accent-blue)" stroke-width="1" stroke-dasharray="2 2" opacity="0"/>
+
+                        <!-- 交互数据节点与热区 -->
+                        <g id="svg-interactive-layer"></g>
+                    </svg>
+
+                    <!-- 精密悬浮建筑感 Tooltip -->
+                    <div id="chart-tooltip" class="pointer-events-none opacity-0 transition-opacity duration-150 absolute z-20 p-3.5 border arch-border min-w-[200px]" style="background-color: var(--tooltip-bg); backdrop-filter: blur(8px);">
+                        <div class="flex items-center justify-between pb-2 mb-2 border-b arch-border">
+                            <span id="tt-time" class="font-mono text-[11px] font-semibold ink-primary">14:00 UTC</span>
+                            <span id="tt-delta" class="font-mono text-[10px] font-semibold px-1.5 py-0.2" style="background-color: var(--accent-lime); color: var(--accent-lime-ink);">+18.4%</span>
+                        </div>
+                        <div class="space-y-1.5 font-mono text-xs tabular-nums">
+                            <div class="flex justify-between gap-4">
+                                <span class="ink-secondary">CURRENT:</span>
+                                <span id="tt-val" class="font-semibold" style="color: var(--accent-blue);">134.8 GB/s</span>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <span class="ink-secondary">BASELINE:</span>
+                                <span id="tt-base" class="ink-primary">113.8 GB/s</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 模块 3：非对称双栏下层矩阵 (60% 实时节点注册表 + 40% 算力拓扑配比)
+                 ============================================================= -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- 左侧 60% (7列): ACTIVE NODE REGISTRY / 实时调度矩阵 -->
+                <div class="lg:col-span-7 border arch-border arch-surface flex flex-col justify-between">
+                    <div>
+                        <!-- 面板头部与状态过滤胶囊 -->
+                        <div class="p-5 sm:p-6 border-b arch-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="swiss-tag">ACTIVE NODE REGISTRY</div>
+                                <h3 class="text-base font-medium ink-primary mt-0.5">实时调度节点矩阵</h3>
+                            </div>
+
+                            <!-- 状态筛选按钮组 -->
+                            <div class="inline-flex border arch-border p-0.5 self-start" id="node-filter-group">
+                                <button onclick="filterNodes('ALL')" data-status="ALL" class="filter-btn px-2.5 py-1 font-mono text-[10px] font-semibold text-white transition-colors" style="background-color: var(--accent-blue);">ALL (06)</button>
+                                <button onclick="filterNodes('OPTIMAL')" data-status="OPTIMAL" class="filter-btn px-2.5 py-1 font-mono text-[10px] ink-secondary arch-hover transition-colors">OPTIMAL</button>
+                                <button onclick="filterNodes('SYNCING')" data-status="SYNCING" class="filter-btn px-2.5 py-1 font-mono text-[10px] ink-secondary arch-hover transition-colors">SYNCING</button>
+                                <button onclick="filterNodes('STANDBY')" data-status="STANDBY" class="filter-btn px-2.5 py-1 font-mono text-[10px] ink-secondary arch-hover transition-colors">STANDBY</button>
+                            </div>
+                        </div>
+
+                        <!-- 极简数据表格 -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b arch-border swiss-tag" style="background-color: var(--bg-subtle);">
+                                        <th class="py-3 px-5 font-medium">NODE ID // 节点编号</th>
+                                        <th class="py-3 px-4 font-medium">REGION</th>
+                                        <th class="py-3 px-4 font-medium">STATUS</th>
+                                        <th class="py-3 px-4 font-medium">LOAD // 负载</th>
+                                        <th class="py-3 px-5 font-medium text-right">LATENCY</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="node-table-body" class="divide-y arch-border text-xs tabular-nums">
+                                    <!-- 由 JS 动态渲染 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 表格底栏提示 -->
+                    <div class="px-5 py-3 border-t arch-border arch-subtle flex items-center justify-between font-mono text-[10px] ink-muted">
+                        <span>CLICK ANY ROW TO INSPECT TELEMETRY</span>
+                        <span id="table-count-label">SHOWING 6 OF 6 CLUSTERS</span>
+                    </div>
+                </div>
+
+                <!-- 右侧 40% (5列): RESOURCE ALLOCATION / 算力拓扑配比 -->
+                <div class="lg:col-span-5 border arch-border arch-surface p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between pb-5 border-b arch-border">
+                            <div>
+                                <div class="swiss-tag">RESOURCE ALLOCATION</div>
+                                <h3 class="text-base font-medium ink-primary mt-0.5">算力拓扑与负载配比</h3>
+                            </div>
+                            <button onclick="rebalanceTopology()" class="px-2.5 py-1 border arch-border arch-hover font-mono text-[10px] font-medium tracking-wider uppercase flex items-center gap-1.5 transition-colors cursor-pointer" style="color: var(--accent-blue);">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                AUTO-BALANCE
+                            </button>
+                        </div>
+
+                        <!-- 瑞士风水平堆叠比例条 -->
+                        <div class="mt-6">
+                            <div class="flex justify-between font-mono text-[10px] ink-muted mb-2">
+                                <span>CLUSTER CAPACITY DISTRIBUTION</span>
+                                <span id="alloc-total-label">100.0% ALLOCATED</span>
+                            </div>
+                            <div class="w-full h-3 flex gap-0.5 bg-transparent overflow-hidden" id="stacked-bar-container">
+                                <div id="bar-seg-0" class="h-full transition-all duration-500" style="width: 44%; background-color: var(--accent-blue);"></div>
+                                <div id="bar-seg-1" class="h-full transition-all duration-500" style="width: 28%; background-color: var(--ink-primary);"></div>
+                                <div id="bar-seg-2" class="h-full transition-all duration-500" style="width: 18%; background-color: var(--accent-lime);"></div>
+                                <div id="bar-seg-3" class="h-full transition-all duration-500" style="width: 10%; background-color: var(--ink-muted);"></div>
+                            </div>
+                        </div>
+
+                        <!-- 4 项几何明细列表 -->
+                        <div class="mt-6 space-y-4" id="allocation-list">
+                            <div class="flex items-center justify-between py-2 border-b arch-border">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-2.5 h-2.5 shrink-0" style="background-color: var(--accent-blue);"></span>
+                                    <div>
+                                        <div class="text-xs font-medium ink-primary">神经网络推理引擎 · Neural Core</div>
+                                        <div class="font-mono text-[10px] ink-muted">634 NODES · FP8 TENSOR</div>
+                                    </div>
+                                </div>
+                                <div id="alloc-val-0" class="font-mono text-sm font-semibold ink-primary tabular-nums">44.0%</div>
+                            </div>
+
+                            <div class="flex items-center justify-between py-2 border-b arch-border">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-2.5 h-2.5 shrink-0" style="background-color: var(--ink-primary);"></span>
+                                    <div>
+                                        <div class="text-xs font-medium ink-primary">高频跨境清算总线 · Ledger Bus</div>
+                                        <div class="font-mono text-[10px] ink-muted">403 NODES · ZERO-KNOWLEDGE</div>
+                                    </div>
+                                </div>
+                                <div id="alloc-val-1" class="font-mono text-sm font-semibold ink-primary tabular-nums">28.0%</div>
+                            </div>
+
+                            <div class="flex items-center justify-between py-2 border-b arch-border">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-2.5 h-2.5 shrink-0" style="background-color: var(--accent-lime);"></span>
+                                    <div>
+                                        <div class="text-xs font-medium ink-primary">实时流式风控网关 · Edge Guard</div>
+                                        <div class="font-mono text-[10px] ink-muted">259 NODES · SUB-10MS</div>
+                                    </div>
+                                </div>
+                                <div id="alloc-val-2" class="font-mono text-sm font-semibold ink-primary tabular-nums">18.0%</div>
+                            </div>
+
+                            <div class="flex items-center justify-between py-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-2.5 h-2.5 shrink-0" style="background-color: var(--ink-muted);"></span>
+                                    <div>
+                                        <div class="text-xs font-medium ink-primary">冷备冗余与快照池 · Cold Vault</div>
+                                        <div class="font-mono text-[10px] ink-muted">144 NODES · IMMUTABLE</div>
+                                    </div>
+                                </div>
+                                <div id="alloc-val-3" class="font-mono text-sm font-semibold ink-primary tabular-nums">10.0%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 底部实时并发权重调节器 -->
+                    <div class="mt-6 pt-4 border-t arch-border">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="swiss-tag">INFERENCE PRIORITY WEIGHT // 推理优先级权重</span>
+                            <span id="slider-readout" class="font-mono text-xs font-semibold tabular-nums" style="color: var(--accent-blue);">44%</span>
+                        </div>
+                        <input id="weight-slider" type="range" min="25" max="65" value="44" oninput="handleWeightSlider(this.value)" class="swiss-slider w-full">
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         右侧建筑感滑出检查器抽屉 (Slide-over Architectural Inspector Drawer)
+         ===================================================================== -->
+    <div id="inspector-drawer" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeInspector()" class="fixed inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity"></div>
+        <aside class="fixed top-0 right-0 h-full w-full max-w-md arch-surface border-l arch-border z-10 flex flex-col justify-between overflow-y-auto">
+            <div>
+                <!-- 抽屉顶栏 -->
+                <div class="h-16 px-6 border-b arch-border flex items-center justify-between sticky top-0 arch-surface z-10">
+                    <div>
+                        <span class="swiss-tag">NODE TELEMETRY INSPECTOR</span>
+                        <h3 id="drawer-node-id" class="font-mono text-sm font-semibold ink-primary">KTX-HKG-01</h3>
+                    </div>
+                    <button onclick="closeInspector()" class="p-2 border arch-border arch-hover ink-primary">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <!-- 抽屉核心指标格 -->
+                <div class="p-6 space-y-6">
+                    <div class="grid grid-cols-2 border arch-border divide-x arch-border">
+                        <div class="p-4">
+                            <div class="swiss-tag">CURRENT LOAD</div>
+                            <div id="drawer-load" class="text-2xl font-light ink-primary tabular-nums mt-1">78.4%</div>
+                        </div>
+                        <div class="p-4">
+                            <div class="swiss-tag">P99 LATENCY</div>
+                            <div id="drawer-latency" class="text-2xl font-light ink-primary tabular-nums mt-1">8.2 ms</div>
+                        </div>
+                    </div>
+
+                    <!-- 详细架构参数表 -->
+                    <div class="border arch-border divide-y arch-border text-xs font-mono">
+                        <div class="px-4 py-3 flex justify-between">
+                            <span class="ink-muted">REGION // 物理区域</span>
+                            <span id="drawer-region" class="ink-primary font-medium">AP-EAST (HONG KONG)</span>
+                        </div>
+                        <div class="px-4 py-3 flex justify-between">
+                            <span class="ink-muted">ARCHITECTURE</span>
+                            <span id="drawer-arch" class="ink-primary">H200-SXM5 × 64 CLUSTER</span>
+                        </div>
+                        <div class="px-4 py-3 flex justify-between">
+                            <span class="ink-muted">UPTIME // 连续运行</span>
+                            <span id="drawer-uptime" class="ink-primary tabular-nums">142D 18H 44M</span>
+                        </div>
+                        <div class="px-4 py-3 flex justify-between">
+                            <span class="ink-muted">STATUS // 当前状态</span>
+                            <span id="drawer-status" class="font-semibold" style="color: var(--accent-blue);">OPTIMAL</span>
+                        </div>
+                    </div>
+
+                    <!-- 实时终端遥测日志流 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="swiss-tag">LIVE KERNEL STREAM // 实时日志</span>
+                            <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-lime);"></span>
+                        </div>
+                        <div id="drawer-logs" class="p-3.5 border arch-border arch-subtle font-mono text-[11px] leading-relaxed space-y-1.5 ink-secondary max-h-48 overflow-y-auto">
+                            <!-- JS 动态注入日志 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部工业控制按钮组 -->
+            <div class="p-6 border-t arch-border arch-subtle space-y-2.5">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="triggerNodeAction('RECALIBRATE')" class="py-2.5 px-3 border arch-border arch-surface arch-hover font-mono text-[11px] font-medium uppercase tracking-wider ink-primary cursor-pointer">
+                        RECALIBRATE // 校准
+                    </button>
+                    <button onclick="triggerNodeAction('FLUSH CACHE')" class="py-2.5 px-3 border arch-border arch-surface arch-hover font-mono text-[11px] font-medium uppercase tracking-wider ink-primary cursor-pointer">
+                        FLUSH CACHE // 清缓存
+                    </button>
+                </div>
+                <button onclick="triggerNodeAction('ISOLATE NODE')" class="w-full py-2.5 px-4 btn-klein font-mono text-[11px] font-medium uppercase tracking-wider cursor-pointer">
+                    ISOLATE & DRAIN NODE // 隔离节点流量
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- =====================================================================
+         全局指令发射器模态框 (⌘K Command Palette)
+         ===================================================================== -->
+    <div id="command-modal" class="fixed inset-0 z-50 hidden flex items-start justify-center pt-20 sm:pt-28 px-4">
+        <div onclick="closeCommandModal()" class="fixed inset-0 bg-black/50 backdrop-blur-[2px]"></div>
+        <div class="relative z-10 w-full max-w-lg arch-surface border arch-border shadow-2xl overflow-hidden">
+            <div class="flex items-center px-4 py-3.5 border-b arch-border gap-3">
+                <span class="font-mono text-xs font-semibold" style="color: var(--accent-blue);">&gt;_</span>
+                <input id="cmd-input" oninput="filterCommands(this.value)" type="text" placeholder="输入指令 (例如: 切换暗夜模式, 导出报告, 校准节点)..." class="w-full bg-transparent text-xs font-mono ink-primary focus:outline-none">
+                <button onclick="closeCommandModal()" class="font-mono text-[10px] px-1.5 py-0.5 border arch-border ink-muted">ESC</button>
+            </div>
+            <div id="cmd-list" class="max-h-72 overflow-y-auto divide-y arch-border">
+                <!-- 动态渲染指令 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         极简工业提示条 (Toast Notification)
+         ===================================================================== -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="px-4 py-3 border arch-border arch-surface flex items-center gap-3 shadow-lg">
+            <span class="w-2 h-2 shrink-0" style="background-color: var(--accent-lime);"></span>
+            <span id="toast-message" class="font-mono text-xs ink-primary">SYSTEM READY</span>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. 核心数据源（多时间维度联动数据）
+        // =====================================================================
+        const timeframeDatasets = {
+            '1H': {
+                kpi1: '¥2,184,900', kpi1Badge: '+6.2%',
+                kpi2: '1,436 <span class="text-base ink-muted font-normal">/ 1,440</span>', kpi2Badge: '99.72%',
+                kpi3: '9.8 <span class="text-base ink-muted font-normal">ms</span>', kpi3Badge: '-1.1 MS',
+                kpi4: '96.14<span class="text-lg ink-muted font-normal">%</span>', kpi4Badge: 'PEAK',
+                labels: ['05:00', '05:10', '05:20', '05:30', '05:40', '05:50', '06:00'],
+                throughput: [118, 124, 121, 136, 142, 139, 148],
+                latency: [10.4, 10.1, 10.8, 9.6, 9.4, 9.9, 9.2],
+                baseline: [105, 108, 110, 114, 118, 116, 122],
+                peakReadout: 'PEAK: 148.0 GB/S · AVG: 131.1 GB/S'
+            },
+            '24H': {
+                kpi1: '¥48,920,400', kpi1Badge: '+14.8%',
+                kpi2: '1,428 <span class="text-base ink-muted font-normal">/ 1,440</span>', kpi2Badge: '99.17%',
+                kpi3: '11.4 <span class="text-base ink-muted font-normal">ms</span>', kpi3Badge: '-2.3 MS',
+                kpi4: '94.82<span class="text-lg ink-muted font-normal">%</span>', kpi4Badge: 'OPTIMAL',
+                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '23:59'],
+                throughput: [84, 76, 108, 134, 148, 129, 141],
+                latency: [13.2, 14.1, 11.8, 10.6, 9.9, 11.2, 10.4],
+                baseline: [78, 72, 94, 113, 124, 115, 120],
+                peakReadout: 'PEAK: 148.6 GB/S · AVG: 112.4 GB/S'
+            },
+            '7D': {
+                kpi1: '¥312,640,800', kpi1Badge: '+18.1%',
+                kpi2: '1,419 <span class="text-base ink-muted font-normal">/ 1,440</span>', kpi2Badge: '98.54%',
+                kpi3: '11.9 <span class="text-base ink-muted font-normal">ms</span>', kpi3Badge: '-1.8 MS',
+                kpi4: '93.90<span class="text-lg ink-muted font-normal">%</span>', kpi4Badge: 'STABLE',
+                labels: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+                throughput: [96, 112, 119, 138, 145, 122, 131],
+                latency: [12.5, 12.1, 11.7, 10.9, 10.5, 11.8, 11.3],
+                baseline: [85, 95, 102, 115, 121, 108, 112],
+                peakReadout: 'PEAK: 145.2 GB/S · AVG: 123.3 GB/S'
+            },
+            '30D': {
+                kpi1: '¥1,294,800,000', kpi1Badge: '+22.4%',
+                kpi2: '1,432 <span class="text-base ink-muted font-normal">/ 1,440</span>', kpi2Badge: '99.44%',
+                kpi3: '10.8 <span class="text-base ink-muted font-normal">ms</span>', kpi3Badge: '-3.1 MS',
+                kpi4: '95.40<span class="text-lg ink-muted font-normal">%</span>', kpi4Badge: 'OPTIMAL',
+                labels: ['W01', 'W02', 'W03', 'W04', 'W05', 'W06', 'NOW'],
+                throughput: [88, 99, 107, 121, 132, 141, 152],
+                latency: [13.8, 12.9, 12.2, 11.4, 10.9, 10.3, 9.8],
+                baseline: [76, 84, 92, 101, 109, 118, 126],
+                peakReadout: 'PEAK: 152.0 GB/S · AVG: 120.0 GB/S'
+            },
+            'YTD': {
+                kpi1: '¥14,820,500,000', kpi1Badge: '+31.6%',
+                kpi2: '1,440 <span class="text-base ink-muted font-normal">/ 1,440</span>', kpi2Badge: '100.0%',
+                kpi3: '10.2 <span class="text-base ink-muted font-normal">ms</span>', kpi3Badge: '-4.4 MS',
+                kpi4: '96.85<span class="text-lg ink-muted font-normal">%</span>', kpi4Badge: 'SUPREME',
+                labels: ['Q1-M1', 'Q1-M3', 'Q2-M2', 'Q3-M1', 'Q3-M3', 'Q4-M1', 'DEC'],
+                throughput: [68, 82, 98, 116, 131, 144, 158],
+                latency: [14.6, 13.5, 12.4, 11.2, 10.6, 10.1, 9.5],
+                baseline: [58, 70, 82, 95, 108, 120, 130],
+                peakReadout: 'PEAK: 158.4 GB/S · AVG: 113.9 GB/S'
+            }
+        };
+
+        // 节点注册表数据
+        const nodesData = [
+            {
+                id: 'KTX-HKG-01',
+                name: '亚太核心清算枢纽 A1',
+                region: 'AP-EAST',
+                status: 'OPTIMAL',
+                load: 78.4,
+                latency: '8.2 ms',
+                arch: 'H200-SXM5 × 64 CLUSTER',
+                uptime: '142D 18H 44M',
+                logs: [
+                    '[05:43:12] SYNC_OK: Ledger block #894,102 verified in 1.4ms',
+                    '[05:43:48] TELEMETRY: Optical interconnect thermal nominal (38°C)',
+                    '[05:44:02] ROUTING: Priority weight balanced to 44.0%'
+                ]
+            },
+            {
+                id: 'KTX-ZRH-04',
+                name: '苏黎世主权加密冷库',
+                region: 'EU-CENT',
+                status: 'OPTIMAL',
+                load: 62.1,
+                latency: '14.6 ms',
+                arch: 'EPYC-9654 + HSM VAULT',
+                uptime: '298D 04H 11M',
+                logs: [
+                    '[05:41:09] HSM_AUDIT: Zero-knowledge proof batch committed',
+                    '[05:43:55] HEARTBEAT: Peer tunnel ZRH<->FRA latency 4.1ms'
+                ]
+            },
+            {
+                id: 'KTX-TYO-02',
+                name: '东京高频量化推理集群',
+                region: 'AP-NORT',
+                status: 'SYNCING',
+                load: 89.2,
+                latency: '9.4 ms',
+                arch: 'B200-NVLINK × 32 POD',
+                uptime: '64D 11H 09M',
+                logs: [
+                    '[05:42:30] WEIGHT_SYNC: Updating FP8 tensor shard v4.2.9',
+                    '[05:44:01] BUFFER: Throughput spike absorbed (142.8 GB/s)'
+                ]
+            },
+            {
+                id: 'KTX-NYC-07',
+                name: '北美跨洋流动性网关',
+                region: 'US-EAST',
+                status: 'OPTIMAL',
+                load: 71.8,
+                latency: '16.1 ms',
+                arch: 'H200-SXM5 × 48 CLUSTER',
+                uptime: '189D 22H 30M',
+                logs: [
+                    '[05:40:18] FIX_ENGINE: 42,800 orders/sec processed with 0 drops',
+                    '[05:43:59] TLS_1.3: Ephemeral session keys rotated'
+                ]
+            },
+            {
+                id: 'KTX-SIN-03',
+                name: '新加坡边缘风控防火墙',
+                region: 'AP-SOUT',
+                status: 'OPTIMAL',
+                load: 54.0,
+                latency: '7.9 ms',
+                arch: 'CUSTOM ASIC + FPGA',
+                uptime: '310D 09H 52M',
+                logs: [
+                    '[05:43:10] GUARD_AI: 0 anomalous payloads detected in last 60m',
+                    '[05:44:04] CACHE_HIT: Edge rule-set hit ratio 99.94%'
+                ]
+            },
+            {
+                id: 'KTX-FRA-09',
+                name: '法兰克福热备灾备阵列',
+                region: 'EU-WEST',
+                status: 'STANDBY',
+                load: 18.5,
+                latency: '15.3 ms',
+                arch: 'EPYC-9554 COLD STANDBY',
+                uptime: '412D 15H 03M',
+                logs: [
+                    '[05:30:00] SNAPSHOT: Incremental state replicated from ZRH-04',
+                    '[05:44:00] IDLE_MODE: Power draw capped at 22% baseline'
+                ]
+            }
+        ];
+
+        // 全局状态变量
+        let currentTimeframe = '24H';
+        let currentChartMode = 'throughput';
+        let currentNodeFilter = 'ALL';
+        let activeNodeId = null;
+
+        // =====================================================================
+        // 2. 主题切换逻辑 (Gallery Alabaster Light <-> Monolith Dark)
+        // =====================================================================
+        function toggleTheme() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            html.setAttribute('data-theme', next);
+
+            const label = document.getElementById('theme-label');
+            const iconBox = document.getElementById('theme-icon-sun');
+
+            if (next === 'dark') {
+                label.textContent = 'MONOLITH';
+                iconBox.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="1.8" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`;
+                showToast('THEME SWITCHED // 深夜建筑师黑 (MONOLITH)');
+            } else {
+                label.textContent = 'ALABASTER';
+                iconBox.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-width="1.8"/><path stroke-linecap="square" stroke-width="1.8" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+                showToast('THEME SWITCHED // 美术馆雪花石膏白 (ALABASTER)');
+            }
+            renderTelemetryChart();
+        }
+
+        // =====================================================================
+        // 3. 精密 SVG 矢量样条曲线图渲染引擎
+        // =====================================================================
+        function renderTelemetryChart() {
+            const data = timeframeDatasets[currentTimeframe];
+            const primarySeries = currentChartMode === 'throughput' ? data.throughput : data.latency;
+            const baselineSeries = data.baseline;
+            const labels = data.labels;
+
+            const svgW = 960, svgH = 280;
+            const padLeft = 52, padRight = 20, padTop = 18, padBottom = 32;
+            const plotW = svgW - padLeft - padRight;
+            const plotH = svgH - padTop - padBottom;
+
+            const allVals = currentChartMode === 'throughput'
+                ? [...primarySeries, ...baselineSeries]
+                : primarySeries;
+            const maxVal = Math.max(...allVals) * 1.15;
+            const minVal = currentChartMode === 'throughput' ? 0 : Math.min(...allVals) * 0.75;
+
+            // 1. 绘制 1px 水平建筑参考线与 Y 轴刻度
+            const gridGroup = document.getElementById('svg-grid-lines');
+            const yLabelGroup = document.getElementById('svg-y-labels');
+            gridGroup.innerHTML = '';
+            yLabelGroup.innerHTML = '';
+
+            const steps = 4;
+            for (let i = 0; i <= steps; i++) {
+                const ratio = i / steps;
+                const y = padTop + plotH * ratio;
+                const val = maxVal - (maxVal - minVal) * ratio;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', padLeft);
+                line.setAttribute('x2', svgW - padRight);
+                line.setAttribute('y1', y);
+                line.setAttribute('y2', y);
+                line.setAttribute('stroke', 'var(--border-hairline)');
+                line.setAttribute('stroke-width', '1');
+                gridGroup.appendChild(line);
+
+                const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                txt.setAttribute('x', padLeft - 10);
+                txt.setAttribute('y', y + 3.5);
+                txt.setAttribute('text-anchor', 'end');
+                txt.setAttribute('fill', 'var(--ink-muted)');
+                txt.textContent = currentChartMode === 'throughput' ? `${Math.round(val)}G` : `${val.toFixed(1)}ms`;
+                yLabelGroup.appendChild(txt);
+            }
+
+            // 2. 计算坐标点集
+            const points = primarySeries.map((val, idx) => {
+                const x = padLeft + (plotW / (primarySeries.length - 1)) * idx;
+                const y = padTop + plotH - ((val - minVal) / (maxVal - minVal)) * plotH;
+                return { x, y, val, label: labels[idx], baseVal: baselineSeries[idx] };
+            });
+
+            const basePoints = baselineSeries.map((val, idx) => {
+                const x = padLeft + (plotW / (baselineSeries.length - 1)) * idx;
+                const clamped = Math.max(minVal, Math.min(maxVal, val));
+                const y = padTop + plotH - ((clamped - minVal) / (maxVal - minVal)) * plotH;
+                return { x, y };
+            });
+
+            // 平滑三次贝塞尔曲线生成函数
+            function createSplineD(pts) {
+                if (!pts.length) return '';
+                let d = `M ${pts[0].x} ${pts[0].y}`;
+                for (let i = 0; i < pts.length - 1; i++) {
+                    const p0 = pts[i];
+                    const p1 = pts[i + 1];
+                    const cx1 = p0.x + (p1.x - p0.x) * 0.4;
+                    const cy1 = p0.y;
+                    const cx2 = p1.x - (p1.x - p0.x) * 0.4;
+                    const cy2 = p1.y;
+                    d += ` C ${cx1} ${cy1}, ${cx2} ${cy2}, ${p1.x} ${p1.y}`;
+                }
+                return d;
+            }
+
+            const mainD = createSplineD(points);
+            const areaD = `${mainD} L ${points[points.length - 1].x} ${padTop + plotH} L ${points[0].x} ${padTop + plotH} Z`;
+            const baseD = currentChartMode === 'throughput' ? createSplineD(basePoints) : '';
+
+            document.getElementById('svg-main-path').setAttribute('d', mainD);
+            document.getElementById('svg-area-path').setAttribute('d', areaD);
+            document.getElementById('svg-baseline-path').setAttribute('d', baseD);
+
+            // 3. X 轴标签与交互热点层
+            const xLabelGroup = document.getElementById('svg-x-labels');
+            const interLayer = document.getElementById('svg-interactive-layer');
+            xLabelGroup.innerHTML = '';
+            interLayer.innerHTML = '';
+
+            points.forEach((pt, idx) => {
+                const xTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                xTxt.setAttribute('x', pt.x);
+                xTxt.setAttribute('y', svgH - 8);
+                xTxt.setAttribute('text-anchor', 'middle');
+                xTxt.setAttribute('fill', 'var(--ink-muted)');
+                xTxt.textContent = pt.label;
+                xLabelGroup.appendChild(xTxt);
+
+                // 方形建筑节点标记
+                const dot = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                dot.setAttribute('x', pt.x - 3);
+                dot.setAttribute('y', pt.y - 3);
+                dot.setAttribute('width', '6');
+                dot.setAttribute('height', '6');
+                dot.setAttribute('fill', 'var(--bg-surface)');
+                dot.setAttribute('stroke', 'var(--accent-blue)');
+                dot.setAttribute('stroke-width', '1.75');
+                interLayer.appendChild(dot);
+
+                // 宽热区触发条
+                const sliceW = plotW / points.length;
+                const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                hit.setAttribute('x', pt.x - sliceW / 2);
+                hit.setAttribute('y', padTop);
+                hit.setAttribute('width', sliceW);
+                hit.setAttribute('height', plotH);
+                hit.setAttribute('fill', 'transparent');
+                hit.style.cursor = 'crosshair';
+
+                const activatePoint = () => {
+                    const vLine = document.getElementById('svg-crosshair-v');
+                    const hLine = document.getElementById('svg-crosshair-h');
+                    vLine.setAttribute('x1', pt.x);
+                    vLine.setAttribute('x2', pt.x);
+                    vLine.setAttribute('opacity', '0.85');
+
+                    hLine.setAttribute('y1', pt.y);
+                    hLine.setAttribute('y2', pt.y);
+                    hLine.setAttribute('opacity', '0.55');
+
+                    const tooltip = document.getElementById('chart-tooltip');
+                    document.getElementById('tt-time').textContent = `${pt.label} // ${currentTimeframe}`;
+                    if (currentChartMode === 'throughput') {
+                        const diffPct = (((pt.val - pt.baseVal) / pt.baseVal) * 100).toFixed(1);
+                        document.getElementById('tt-delta').textContent = `+${diffPct}%`;
+                        document.getElementById('tt-val').textContent = `${pt.val.toFixed(1)} GB/s`;
+                        document.getElementById('tt-base').textContent = `${pt.baseVal.toFixed(1)} GB/s`;
+                    } else {
+                        document.getElementById('tt-delta').textContent = 'SLA OK';
+                        document.getElementById('tt-val').textContent = `${pt.val.toFixed(1)} ms`;
+                        document.getElementById('tt-base').textContent = `15.0 ms MAX`;
+                    }
+
+                    const leftPct = (pt.x / svgW) * 100;
+                    const topPct = (pt.y / svgH) * 100;
+                    tooltip.style.left = leftPct > 68 ? `calc(${leftPct}% - 212px)` : `calc(${leftPct}% + 14px)`;
+                    tooltip.style.top = `${Math.max(6, topPct - 15)}%`;
+                    tooltip.classList.remove('opacity-0');
+                };
+
+                hit.addEventListener('mouseenter', activatePoint);
+                hit.addEventListener('click', activatePoint);
+                interLayer.appendChild(hit);
+            });
+
+            document.getElementById('chart-wrapper').onmouseleave = () => {
+                document.getElementById('chart-tooltip').classList.add('opacity-0');
+                document.getElementById('svg-crosshair-v').setAttribute('opacity', '0');
+                document.getElementById('svg-crosshair-h').setAttribute('opacity', '0');
+            };
+        }
+
+        // =====================================================================
+        // 4. 时间维度与图表模式切换
+        // =====================================================================
+        function setTimeframe(tf) {
+            currentTimeframe = tf;
+            document.querySelectorAll('.tf-btn').forEach(btn => {
+                if (btn.dataset.tf === tf) {
+                    btn.style.backgroundColor = 'var(--accent-blue)';
+                    btn.style.color = '#FFFFFF';
+                    btn.classList.add('font-semibold');
+                } else {
+                    btn.style.backgroundColor = 'transparent';
+                    btn.style.color = 'var(--ink-secondary)';
+                    btn.classList.remove('font-semibold');
+                }
+            });
+
+            const d = timeframeDatasets[tf];
+            document.getElementById('kpi-1-val').innerHTML = d.kpi1;
+            document.getElementById('kpi-1-badge').textContent = d.kpi1Badge;
+            document.getElementById('kpi-2-val').innerHTML = d.kpi2;
+            document.getElementById('kpi-2-badge').textContent = d.kpi2Badge;
+            document.getElementById('kpi-3-val').innerHTML = d.kpi3;
+            document.getElementById('kpi-3-badge').textContent = d.kpi3Badge;
+            document.getElementById('kpi-4-val').innerHTML = d.kpi4;
+            document.getElementById('kpi-4-badge').textContent = d.kpi4Badge;
+            document.getElementById('chart-peak-readout').textContent = d.peakReadout;
+
+            renderTelemetryChart();
+        }
+
+        function switchChartMode(mode) {
+            currentChartMode = mode;
+            const btnT = document.getElementById('mode-throughput');
+            const btnL = document.getElementById('mode-latency');
+            if (mode === 'throughput') {
+                btnT.style.backgroundColor = 'var(--accent-blue)';
+                btnT.style.color = '#FFFFFF';
+                btnL.style.backgroundColor = 'transparent';
+                btnL.style.color = 'var(--ink-secondary)';
+                document.getElementById('legend-primary-text').textContent = '实时吞吐量 (GB/s)';
+            } else {
+                btnL.style.backgroundColor = 'var(--accent-blue)';
+                btnL.style.color = '#FFFFFF';
+                btnT.style.backgroundColor = 'transparent';
+                btnT.style.color = 'var(--ink-secondary)';
+                document.getElementById('legend-primary-text').textContent = '核心响应延迟 (ms)';
+            }
+            renderTelemetryChart();
+        }
+
+        // =====================================================================
+        // 5. 实时节点注册表与滑出式检查器抽屉
+        // =====================================================================
+        function renderNodesTable() {
+            const tbody = document.getElementById('node-table-body');
+            const filtered = nodesData.filter(n => currentNodeFilter === 'ALL' || n.status === currentNodeFilter);
+
+            tbody.innerHTML = filtered.map(node => {
+                let statusBadge = '';
+                if (node.status === 'OPTIMAL') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold px-2 py-0.5" style="background-color: var(--accent-lime); color: var(--accent-lime-ink);"><span class="w-1.5 h-1.5 bg-current"></span>OPTIMAL</span>`;
+                } else if (node.status === 'SYNCING') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold px-2 py-0.5 text-white" style="background-color: var(--accent-blue);">SYNCING</span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 font-mono text-[10px] px-2 py-0.5 border arch-border ink-muted">STANDBY</span>`;
+                }
+
+                return `
+                    <tr onclick="openInspector('${node.id}')" class="arch-hover cursor-pointer transition-colors group">
+                        <td class="py-3.5 px-5">
+                            <div class="font-mono text-xs font-semibold ink-primary group-hover:underline">${node.id}</div>
+                            <div class="text-[11px] ink-secondary mt-0.5">${node.name}</div>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] ink-secondary">${node.region}</td>
+                        <td class="py-3.5 px-4">${statusBadge}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-16 h-1.5 bg-black/10 dark:bg-white/10 overflow-hidden">
+                                    <div class="h-full" style="width: ${node.load}%; background-color: ${node.load > 85 ? 'var(--accent-blue)' : 'var(--ink-primary)'};"></div>
+                                </div>
+                                <span class="font-mono text-[11px] ink-primary">${node.load.toFixed(1)}%</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-5 text-right font-mono text-xs ink-primary">${node.latency}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('table-count-label').textContent = `SHOWING ${filtered.length} OF ${nodesData.length} CLUSTERS`;
+        }
+
+        function filterNodes(status) {
+            currentNodeFilter = status;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.status === status) {
+                    btn.style.backgroundColor = 'var(--accent-blue)';
+                    btn.style.color = '#FFFFFF';
+                    btn.classList.add('font-semibold');
+                } else {
+                    btn.style.backgroundColor = 'transparent';
+                    btn.style.color = 'var(--ink-secondary)';
+                    btn.classList.remove('font-semibold');
+                }
+            });
+            renderNodesTable();
+        }
+
+        function openInspector(nodeId) {
+            const node = nodesData.find(n => n.id === nodeId);
+            if (!node) return;
+            activeNodeId = nodeId;
+
+            document.getElementById('drawer-node-id').textContent = `${node.id} // ${node.name}`;
+            document.getElementById('drawer-load').textContent = `${node.load.toFixed(1)}%`;
+            document.getElementById('drawer-latency').textContent = node.latency;
+            document.getElementById('drawer-region').textContent = node.region;
+            document.getElementById('drawer-arch').textContent = node.arch;
+            document.getElementById('drawer-uptime').textContent = node.uptime;
+            document.getElementById('drawer-status').textContent = node.status;
+
+            const logsEl = document.getElementById('drawer-logs');
+            logsEl.innerHTML = node.logs.map(line => `<div>${line}</div>`).join('');
+
+            document.getElementById('inspector-drawer').classList.remove('hidden');
+        }
+
+        function closeInspector() {
+            document.getElementById('inspector-drawer').classList.add('hidden');
+        }
+
+        function triggerNodeAction(actionName) {
+            if (!activeNodeId) return;
+            const node = nodesData.find(n => n.id === activeNodeId);
+            const now = new Date().toTimeString().slice(0, 8);
+            if (node) {
+                node.logs.unshift(`[${now}] CMD_EXEC: ${actionName} acknowledged by S. Lin`);
+                if (actionName === 'ISOLATE NODE') {
+                    node.status = 'STANDBY';
+                    node.load = 12.0;
+                } else if (actionName === 'RECALIBRATE') {
+                    node.status = 'OPTIMAL';
+                }
+                renderNodesTable();
+                openInspector(activeNodeId);
+            }
+            showToast(`${activeNodeId} // ${actionName} COMPLETED`);
+        }
+
+        // =====================================================================
+        // 6. 算力拓扑配比实时滑块与自动均衡
+        // =====================================================================
+        function handleWeightSlider(val) {
+            const v0 = parseInt(val, 10);
+            const remaining = 100 - v0;
+            const v1 = Math.round(remaining * 0.50);
+            const v2 = Math.round(remaining * 0.32);
+            const v3 = 100 - v0 - v1 - v2;
+
+            document.getElementById('slider-readout').textContent = `${v0}%`;
+            document.getElementById('bar-seg-0').style.width = `${v0}%`;
+            document.getElementById('bar-seg-1').style.width = `${v1}%`;
+            document.getElementById('bar-seg-2').style.width = `${v2}%`;
+            document.getElementById('bar-seg-3').style.width = `${v3}%`;
+
+            document.getElementById('alloc-val-0').textContent = `${v0.toFixed(1)}%`;
+            document.getElementById('alloc-val-1').textContent = `${v1.toFixed(1)}%`;
+            document.getElementById('alloc-val-2').textContent = `${v2.toFixed(1)}%`;
+            document.getElementById('alloc-val-3').textContent = `${v3.toFixed(1)}%`;
+        }
+
+        function rebalanceTopology() {
+            const slider = document.getElementById('weight-slider');
+            slider.value = 44;
+            handleWeightSlider(44);
+            showToast('TOPOLOGY REBALANCED // 黄金负载均衡已恢复');
+        }
+
+        // =====================================================================
+        // 7. 侧边栏导航、⌘K 指令面板与导出反馈
+        // =====================================================================
+        function switchView(btnEl, indexStr, cnTitle, enTitle) {
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.style.backgroundColor = 'transparent';
+                b.style.color = 'var(--ink-secondary)';
+            });
+            btnEl.style.backgroundColor = 'var(--accent-blue-soft)';
+            btnEl.style.color = 'var(--accent-blue)';
+
+            document.getElementById('header-index').textContent = indexStr;
+            document.getElementById('header-en-title').textContent = enTitle;
+            document.getElementById('main-page-heading').textContent = cnTitle;
+
+            if (window.innerWidth < 1024) {
+                toggleMobileNav(false);
+            }
+            showToast(`VIEW // ${indexStr} ${cnTitle}`);
+        }
+
+        function toggleMobileNav(force) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            const isOpen = !sidebar.classList.contains('-translate-x-full');
+            const next = typeof force === 'boolean' ? force : !isOpen;
+
+            if (next) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        const commandActions = [
+            { code: 'THEME.TOGGLE', label: '切换日间雪花石膏白 / 深夜建筑师黑主题', run: () => toggleTheme() },
+            { code: 'EXPORT.JSON', label: '导出当前周期全量遥测快照 (JSON/CSV)', run: () => exportSnapshot() },
+            { code: 'NODE.INSPECT', label: '打开亚太核心枢纽 KTX-HKG-01 检查器', run: () => openInspector('KTX-HKG-01') },
+            { code: 'TOPOLOGY.OPT', label: '执行全球算力拓扑自动均衡 (AUTO-BALANCE)', run: () => rebalanceTopology() },
+            { code: 'TIME.YTD', label: '切换至全年累计战略视图 (YTD)', run: () => setTimeframe('YTD') }
+        ];
+
+        function openCommandModal() {
+            const modal = document.getElementById('command-modal');
+            modal.classList.remove('hidden');
+            const input = document.getElementById('cmd-input');
+            input.value = '';
+            renderCommandList(commandActions);
+            setTimeout(() => input.focus(), 40);
+        }
+
+        function closeCommandModal() {
+            document.getElementById('command-modal').classList.add('hidden');
+        }
+
+        function renderCommandList(items) {
+            const container = document.getElementById('cmd-list');
+            window._activeCmds = items;
+            container.innerHTML = items.map((item, idx) => `
+                <button onclick="runCommand(${idx})" class="w-full px-4 py-3 flex items-center justify-between text-left arch-hover transition-colors cursor-pointer">
+                    <span class="text-xs ink-primary">${item.label}</span>
+                    <span class="font-mono text-[10px] px-1.5 py-0.5 border arch-border ink-muted">${item.code}</span>
+                </button>
+            `).join('');
+        }
+
+        function filterCommands(q) {
+            const kw = q.trim().toLowerCase();
+            const filtered = commandActions.filter(c => c.label.toLowerCase().includes(kw) || c.code.toLowerCase().includes(kw));
+            renderCommandList(filtered);
+        }
+
+        function runCommand(idx) {
+            const cmd = (window._activeCmds || commandActions)[idx];
+            closeCommandModal();
+            if (cmd) cmd.run();
+        }
+
+        function exportSnapshot() {
+            showToast(`EXPORTED // KINETIX_${currentTimeframe}_TELEMETRY.CSV`);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // 全局键盘快捷键 (⌘K / Ctrl+K / ESC)
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                const modal = document.getElementById('command-modal');
+                modal.classList.contains('hidden') ? openCommandModal() : closeCommandModal();
+            } else if (e.key === 'Escape') {
+                closeCommandModal();
+                closeInspector();
+            }
+        });
+
+        // 初始化页面
+        window.addEventListener('DOMContentLoaded', () => {
+            renderTelemetryChart();
+            renderNodesTable();
+        });
+    </script>
+</body>
+</html>
