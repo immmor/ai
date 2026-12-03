@@ -1557,7 +1557,7 @@
                                     <option value="nonvip">非VIP用户</option>
                                     <option value="trusted">信任用户</option>
                                     <option value="untrusted">非信任用户</option>
-                                    <option value="single">单个用户</option>
+                                    <option value="single" selected>指定用户</option>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -1576,9 +1576,9 @@
                                 <label for="messageKeyword">确认关键词（用户须输入此内容才能关闭）</label>
                                 <input type="text" id="messageKeyword" placeholder="如：我已阅读并同意" style="width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 4px;">
                             </div>
-                            <div class="form-group" id="singleUserGroup" style="display: none;">
-                                <label for="singleUsername">用户名</label>
-                                <input type="text" id="singleUsername" placeholder="请输入用户名" style="width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                            <div class="form-group" id="singleUserGroup" style="display: block;">
+                                <label for="singleUsername">指定用户名（多个用逗号分隔）</label>
+                                <input type="text" id="singleUsername" placeholder="如：user1,user2" style="width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 4px;">
                             </div>
                             <button type="button" id="sendMessageBtn" class="btn" onclick="sendMessage()" style="width: auto;">发送消息</button>
                         </div>
@@ -5216,18 +5216,18 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             const msgType = document.getElementById('messageType').value;
             const msgTitle = document.getElementById('messageTitle').value.trim();
             const msgKeyword = document.getElementById('messageKeyword').value.trim();
+            const usernames = target === 'single'
+                ? document.getElementById('singleUsername').value.split(/[,，]/).map(s => s.trim()).filter(Boolean)
+                : [];
 
             if (!rawContent) {
                 alert('请输入消息内容');
                 return;
             }
 
-            if (target === 'single') {
-                const username = document.getElementById('singleUsername').value.trim();
-                if (!username) {
-                    alert('请输入用户名');
-                    return;
-                }
+            if (target === 'single' && !usernames.length) {
+                alert('请输入用户名，多个用逗号分隔');
+                return;
             }
 
             // 特殊类型消息：将类型、确认关键词、标题与正文打包为 JSON 写入 content
@@ -5250,23 +5250,36 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             loadingBtn.innerText = '发送中...';
             loadingBtn.disabled = true;
 
+            let success = false;
             try {
-                const result = await newApiRequest('/api/send-message', 'POST', {
-                    content,
-                    target,
-                    username: target === 'single' ? document.getElementById('singleUsername').value.trim() : null
-                });
-
-                if (result.code === 200) {
-                    alert(`发送成功！${result.message || ''}`);
+                if (target === 'single') {
+                    let ok = 0, fail = 0;
+                    for (const username of usernames) {
+                        try {
+                            const r = await newApiRequest('/api/send-message', 'POST', { content, target, username });
+                            r.code === 200 ? ok++ : fail++;
+                        } catch (e) {
+                            fail++;
+                        }
+                    }
+                    success = fail === 0;
+                    alert(`发送完成：成功 ${ok} 个，失败 ${fail} 个`);
+                } else {
+                    const result = await newApiRequest('/api/send-message', 'POST', { content, target, username: null });
+                    if (result.code === 200) {
+                        success = true;
+                        alert(`发送成功！${result.message || ''}`);
+                    } else {
+                        alert(result.msg || '发送失败');
+                    }
+                }
+                if (success) {
                     document.getElementById('messageContent').value = '';
                     document.getElementById('messageTitle').value = '';
                     document.getElementById('messageKeyword').value = '';
                     if (target === 'single') {
                         document.getElementById('singleUsername').value = '';
                     }
-                } else {
-                    alert(result.msg || '发送失败');
                 }
             } catch (error) {
                 alert('发送失败：' + error.message);
