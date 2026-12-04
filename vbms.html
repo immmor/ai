@@ -3842,7 +3842,7 @@
             loadUsers(1);
         }
 
-        // 仅对派生列（用户类型 / 成功支付次数 / 金额）做前端排序；其余列由后端排序
+        // 仅对派生列（用户类型 / 成功支付次数 / 金额）做前端排序；其余列由后端排序 
         function applyUserSort(data) {
             const derived = ['user_type', 'success_count', 'success_amount'];
             if (!usersSortCol || !derived.includes(usersSortCol)) return data;
