@@ -1242,11 +1242,13 @@
             #dashboardPage > .dashboard-grid:first-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
         #dashboardPage > .dashboard-grid:first-child .stat-card { align-items: center; text-align: center; }
-        #dashboardPage > .dashboard-grid:first-child .stat-info p {
+        #dashboardPage > .dashboard-grid:first-child .stat-info p,
+        #insightMetrics .stat-info p {
             font-family: inherit; font-size: 1.17em; font-weight: 700;
             letter-spacing: normal; text-transform: none; color: var(--ink-600);
             margin-top: 0; margin-bottom: .35rem;
         }
+        #insightMetrics .stat-card { align-items: center; text-align: center; }
 
         /* 表格：管理面板注册表 */
         .data-table { background: var(--surface); }
@@ -1359,7 +1361,7 @@
                     <div id="navSearchResults" class="nav-search-results"></div>
                 </div>
                 <div class="sidebar-actions">
-                    <button class="dash-refresh" type="button" onclick="refreshDashboard(this)" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
+                    <button id="sidebarRefreshBtn" class="dash-refresh" type="button" onclick="refreshDashboard(this)" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                     </button>
                     <button class="theme-toggle sidebar-theme-toggle" type="button" aria-label="切换主题">
@@ -1389,7 +1391,7 @@
             <nav class="top-nav">
                 <h1 id="pageTitle">仪表盘</h1>
                 <div class="top-nav-actions">
-                    <button class="dash-refresh" type="button" onclick="refreshDashboard(this)" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
+                    <button id="topRefreshBtn" class="dash-refresh" type="button" onclick="refreshCurrentPage(this)" title="刷新数据" aria-label="刷新数据">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                     </button>
                     <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换到黑夜模式">
@@ -1504,15 +1506,13 @@
                     <div class="data-table" style="margin-top: 1.5rem;">
                         <div class="table-header">
                             <h3>💡 智能运营策略建议</h3>
-                            <button class="add-btn" style="background-color:#667eea;" onclick="loadInsights()">🔄 刷新分析</button>
                         </div>
-                        <div id="insightAdvice" style="padding: 1.5rem;">正在分析用户数据...</div>
+                        <div id="insightAdvice" style="padding: 1.5rem;"></div>
                     </div>
 
                     <div class="data-table" style="margin-top: 1.5rem;">
                         <div class="table-header">
                             <h3>🎯 智能用户分群</h3>
-                            <button class="add-btn" onclick="loadInsights()" style="background-color: #4299e1;">刷新</button>
                             <div id="insightTabs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
                         </div>
                         <div id="insightSegmentBar" style="padding: 1rem 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;"></div>
@@ -2887,11 +2887,26 @@
             document.getElementById('loginForm').reset();
         }
         
+        let currentPageName = 'dashboard';
+
         // 刷新仪表盘：图标转圈，直到数据返回
         function refreshDashboard(btn) {
             if (btn.classList.contains('is-loading')) return;
             btn.classList.add('is-loading');
             loadDashboardData().catch(console.error).finally(() => btn.classList.remove('is-loading'));
+        }
+
+        // 刷新智能运营：图标转圈，直到分析完成
+        function refreshInsights(btn) {
+            if (btn.classList.contains('is-loading')) return;
+            btn.classList.add('is-loading');
+            loadInsights().catch(console.error).finally(() => btn.classList.remove('is-loading'));
+        }
+
+        // 顶栏刷新按钮按当前页面分发
+        function refreshCurrentPage(btn) {
+            if (currentPageName === 'insights') return refreshInsights(btn);
+            return refreshDashboard(btn);
         }
 
         // 加载仪表盘数据
@@ -3101,7 +3116,7 @@
 
         // 加载并分析（复用已有 /api/users、/api/orders 与游戏聚合数据）
         async function loadInsights() {
-            document.getElementById('insightAdvice').innerHTML = '正在分析用户数据...';
+            document.getElementById('insightAdvice').innerHTML = '';
             // 确保用户与订单数据已加载
             if (!usersData || usersData.length === 0) {
                 const ur = await apiRequest('/api/users?page=1&limit=9999', 'GET');
@@ -3292,8 +3307,8 @@
             document.getElementById('insightMetrics').innerHTML = cards.map(c => `
                 <div class="stat-card">
                     <div class="stat-info">
-                        <h3 style="color:${c.color};">${c.value}</h3>
                         <p>${c.label}</p>
+                        <h3>${c.value}</h3>
                     </div>
                     <div class="stat-icon">${c.icon}</div>
                 </div>`).join('');
@@ -3593,11 +3608,25 @@
                 'realname': '认证管理'
             };
             document.getElementById('pageTitle').textContent = pageTitles[pageName] || pageName;
+            currentPageName = pageName;
 
-            // 刷新按钮只在仪表盘显示
-            document.querySelectorAll('.dash-refresh').forEach(btn => {
-                btn.style.display = pageName === 'dashboard' ? '' : 'none';
-            });
+            // 顶栏刷新：仪表盘和智能运营显示；侧边栏刷新只在仪表盘显示
+            const topRefresh = document.getElementById('topRefreshBtn');
+            if (topRefresh) {
+                topRefresh.style.display = (pageName === 'dashboard' || pageName === 'insights') ? '' : 'none';
+                const label = pageName === 'insights' ? '刷新智能运营数据' : '刷新仪表盘数据';
+                topRefresh.title = label;
+                topRefresh.setAttribute('aria-label', label);
+            }
+            const sidebarRefresh = document.getElementById('sidebarRefreshBtn');
+            if (sidebarRefresh) {
+                sidebarRefresh.style.display = pageName === 'dashboard' ? '' : 'none';
+            }
+
+            // 首次进入智能运营时自动加载一次，避免出现无标题的占位卡片
+            if (pageName === 'insights' && !insightData) {
+                loadInsights().catch(console.error);
+            }
         }
 
         // ===== 顶部搜索：菜单 tab + 各页面标题 =====
