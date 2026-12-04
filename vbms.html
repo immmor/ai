@@ -1363,7 +1363,7 @@
                     <div id="navSearchResults" class="nav-search-results"></div>
                 </div>
                 <div class="sidebar-actions">
-                    <button id="sidebarRefreshBtn" class="dash-refresh" type="button" onclick="refreshDashboard(this)" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
+                    <button id="sidebarRefreshBtn" class="dash-refresh" type="button" onclick="refreshCurrentPage(this)" title="刷新仪表盘数据" aria-label="刷新仪表盘数据">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                     </button>
                     <button class="theme-toggle sidebar-theme-toggle" type="button" aria-label="切换主题">
@@ -3630,7 +3630,7 @@
             document.getElementById('pageTitle').textContent = pageTitles[pageName] || pageName;
             currentPageName = pageName;
 
-            // 顶栏刷新：仪表盘和智能运营显示；侧边栏刷新只在仪表盘显示
+            // 顶栏刷新：仪表盘和智能运营显示；侧边栏刷新：仪表盘始终显示，小屏智能运营也显示
             const topRefresh = document.getElementById('topRefreshBtn');
             if (topRefresh) {
                 topRefresh.style.display = (pageName === 'dashboard' || pageName === 'insights') ? '' : 'none';
@@ -3640,7 +3640,12 @@
             }
             const sidebarRefresh = document.getElementById('sidebarRefreshBtn');
             if (sidebarRefresh) {
-                sidebarRefresh.style.display = pageName === 'dashboard' ? '' : 'none';
+                const isSmallScreen = window.matchMedia('(max-width: 768px)').matches;
+                const showSidebarRefresh = pageName === 'dashboard' || (isSmallScreen && pageName === 'insights');
+                sidebarRefresh.style.display = showSidebarRefresh ? '' : 'none';
+                const label = pageName === 'insights' ? '刷新智能运营数据' : '刷新仪表盘数据';
+                sidebarRefresh.title = label;
+                sidebarRefresh.setAttribute('aria-label', label);
             }
         }
 
