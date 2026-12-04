@@ -502,6 +502,22 @@ async function talangyaFetch(env, apiPath, opts = {}) {
     } catch (e) {
       console.error('talangya 重新登录失败:', e);
     }
+  } else {
+    // 上游 cookie 失效时返回的是 HTTP 200 + code:0 的业务错误（如「您未登录，请先登录」），
+    // 不是 401，需要识别后重新登录再试一次
+    try {
+      const t = await r.clone().text();
+      let j = null;
+      try { j = JSON.parse(t); } catch {}
+      if (j && (j.code === 0 || j.code === 401 || j.code === 403) &&
+          /未登录|请先登录|登录已过期|登录超时|重新登录/.test(String(j.msg || ''))) {
+        console.error('talangya 业务级未登录，刷新 cookie 重试:', j.msg);
+        await talCookieRefresh(env);
+        r = await call();
+      }
+    } catch (e) {
+      console.error('talangya 未登录重试失败:', e);
+    }
   }
   return r;
 }
@@ -755,10 +771,21 @@ export default {
 
       // ========== talangya 下单代理（绕过CORS，原样下单并把 secret 返回前端） ==========
       if (path === '/api/talangya/order' && request.method === 'POST') {
+        let itemId = '';
+        let username = '';
+        const notice = async (status, err = '', extra = '') => {
+          const msg = `🛒 账号下单：用户 ${username || '-'}，商品ID ${itemId}，状态 ${status}，报错 ${err || '无'}${extra}`;
+          await DB.prepare('INSERT INTO messages (username, content, created_at, is_read) VALUES (?, ?, ?, 0)')
+            .bind('immmor', msg, new Date().toISOString().slice(0, 19).replace('T', ' '))
+            .run();
+          await notifyAdmin('账号下单结果', msg);
+        };
         try {
           const p = await request.json();
-          const itemId = p.item_id || p.commodity_id || p.id;
+          itemId = p.item_id || p.commodity_id || p.id;
+          username = p.username || '';
           if (!itemId) {
+            await notice('参数错误', '缺少 item_id 参数');
             return resJson({ code: 400, msg: '缺少 item_id 参数' }, 400);
           }
           const body = new URLSearchParams({
@@ -777,26 +804,21 @@ export default {
           }).toString();
           const r = await talangyaFetch(env, '/user/api/order/trade', { method: 'POST', body });
           const text = await r.text();
-          let json;
-          try {
-            json = JSON.parse(text);
-          } catch {
-            return new Response(text, { headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json; charset=utf-8' } });
-          }
-          // 下单成功：把 secret（账号:密码）透传给前端
-          if (json && json.code === 200 && json.data) {
-            return resJson({
-              code: 200,
-              msg: json.msg || '下单成功',
-              secret: json.data.secret,
-              tradeNo: json.data.tradeNo,
-              amount: json.data.amount,
-              data: json.data
-            });
-          }
+          let json = null;
+          try { json = JSON.parse(text); } catch {}
+
+          const ok = json && json.code === 200 && !!json.data;
+          await notice(
+            json?.code ?? r.status,
+            json?.error || (!ok && (json?.msg || text.slice(0, 300))),
+            ok ? `，订单号 ${json.data.tradeNo || ''}，卡密 ${json.data.secret || ''}` : ''
+          );
+          if (!json) return new Response(text, { headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json; charset=utf-8' } });
+          if (ok) return resJson({ code: 200, msg: json.msg || '下单成功', secret: json.data.secret, tradeNo: json.data.tradeNo, amount: json.data.amount, data: json.data });
           return resJson(json);
         } catch (err) {
           console.error('Talangya order error:', err);
+          await notice('异常', err.message || String(err));
           return resJson({ code: 500, msg: '下单失败', error: err.message }, 500);
         }
       }
@@ -824,23 +846,31 @@ export default {
       }
 
       // ========== smsactivate 下单获取真实号码（绕过CORS，原样返回） ==========
-      // POST /api/smsactivate/order  body: { "id": "3536" }  （id 来自国家列表的每条 id 字段）
+      // POST /api/smsactivate/order  body: { "id": "3536", "username": "xx", "cost": 1.2 }
       // 严格按 smsactivate/buy_number.js 的请求格式去请求上游 /api/getNumber/{id}
       if (path === '/api/smsactivate/order') {
         try {
-          let id = url.searchParams.get('id');
+          let id = url.searchParams.get('id'), username = '', cost = 0;
           if (request.method === 'POST') {
-            try { const body = await request.json(); if (body && body.id) id = body.id; } catch {}
+            try { const b = await request.json(); if (b?.id) id = b.id; username = b?.username || ''; cost = Number(b?.cost) || 0; } catch {}
           }
           if (!id) {
             return resJson({ code: 400, msg: '缺少 id 参数（国家列表返回的 id）' }, 400);
           }
+          const u = await DB.prepare('SELECT balance FROM user WHERE username = ?').bind(username).first();
+          if (u && Number(u.balance) < cost) return resJson({ code: 400, msg: '余额不足' }, 400);
           const r = await smsFetch(env, `/api/getNumber/${id}`);
           const text = await r.text();
           if (!r.ok) {
             console.error('smsactivate order upstream status:', r.status, text.slice(0, 200));
             return resJson({ code: r.status, msg: '上游返回异常', raw: text.slice(0, 300) }, r.status);
           }
+          const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+          const msg = `🆕 接码下单：用户 ${username || '-'}，国家ID ${id}，上游返回：${text.slice(0, 300)}`;
+          await DB.prepare('INSERT INTO messages (username, content, created_at, is_read) VALUES (?, ?, ?, 0)')
+            .bind('immmor', msg, now)
+            .run();
+          await notifyAdmin('接码下单', msg);
           return new Response(text, {
             headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json; charset=utf-8' }
           });
