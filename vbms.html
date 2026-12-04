@@ -1249,6 +1249,8 @@
             margin-top: 0; margin-bottom: .35rem;
         }
         #insightMetrics .stat-card { align-items: center; text-align: center; }
+        #insightAdvice { padding: 1.5rem; }
+        #insightAdvice:empty { padding: 1rem 1.5rem; }
 
         /* 表格：管理面板注册表 */
         .data-table { background: var(--surface); }
@@ -1500,25 +1502,25 @@
                 <!-- 智能运营页面 -->
                 <div id="insightsPage" class="page-section" style="display: none;">
                     <div id="insightMetrics" class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-                        <div class="stat-card"><div class="stat-info"><p>潜在可转化用户</p><h3></h3></div><div class="stat-icon">🎯</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>7天内待续费</p><h3></h3></div><div class="stat-icon">⏰</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>可召回流失用户</p><h3></h3></div><div class="stat-icon">🔁</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>高价值VIP</p><h3></h3></div><div class="stat-icon">👑</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>付费转化率</p><h3></h3></div><div class="stat-icon">💹</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>复购率</p><h3></h3></div><div class="stat-icon">🔂</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>自动续费开启率</p><h3></h3></div><div class="stat-icon">🔄</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>付费用户人均(ARPU)</p><h3></h3></div><div class="stat-icon">💰</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>游戏活跃玩家</p><h3></h3></div><div class="stat-icon">🎮</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>游戏总下注</p><h3></h3></div><div class="stat-icon">🎰</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>平台抽水(净收)</p><h3></h3></div><div class="stat-icon">🏦</div></div>
-                        <div class="stat-card"><div class="stat-info"><p>游戏高活未付费</p><h3></h3></div><div class="stat-icon">🎯</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>潜在可转化用户</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>7天内待续费</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>可召回流失用户</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>高价值VIP</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>付费转化率</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>复购率</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>自动续费开启率</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>付费用户人均(ARPU)</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>游戏活跃玩家</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>游戏总下注</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>平台抽水(净收)</p><h3></h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>游戏高活未付费</p><h3></h3></div></div>
                     </div>
 
                     <div class="data-table" style="margin-top: 1.5rem;">
                         <div class="table-header">
                             <h3>💡 智能运营策略建议</h3>
                         </div>
-                        <div id="insightAdvice" style="padding: 1.5rem;"></div>
+                        <div id="insightAdvice"></div>
                     </div>
 
                     <div class="data-table" style="margin-top: 1.5rem;">
@@ -3302,18 +3304,18 @@
         function renderInsightMetrics(data) {
             const m = data.metrics;
             const cards = [
-                { icon: '🎯', label: '潜在可转化用户', value: data.segments.potential.length, color: '#667eea' },
-                { icon: '⏰', label: '7天内待续费', value: data.segments.expiring.length, color: '#ed8936' },
-                { icon: '🔁', label: '可召回流失用户', value: data.segments.winback.length, color: '#e53e3e' },
-                { icon: '👑', label: '高价值VIP', value: data.segments.highvalue.length, color: '#48bb78' },
-                { icon: '💹', label: '付费转化率', value: m.convRate.toFixed(1) + '%', color: '#4fd1c5' },
-                { icon: '🔂', label: '复购率', value: m.repurchaseRate.toFixed(1) + '%', color: '#9f7aea' },
-                { icon: '🔄', label: '自动续费开启率', value: m.autoRate.toFixed(1) + '%', color: '#38b2ac' },
-                { icon: '💰', label: '付费用户人均(ARPU)', value: '¥' + m.arpu.toFixed(0), color: '#f6ad55' },
-                { icon: '🎮', label: '游戏活跃玩家', value: m.gamePlayers, color: '#4299e1' },
-                { icon: '🎰', label: '游戏总下注', value: '¥' + m.gameTotalBet.toFixed(0), color: '#f6ad55' },
-                { icon: '🏦', label: '平台抽水(净收)', value: '¥' + m.gameHouseEdge.toFixed(0), color: '#48bb78' },
-                { icon: '🎯', label: '游戏高活未付费', value: m.gameConvUsers, color: '#e53e3e' }
+                { label: '潜在可转化用户', value: data.segments.potential.length, color: '#667eea' },
+                { label: '7天内待续费', value: data.segments.expiring.length, color: '#ed8936' },
+                { label: '可召回流失用户', value: data.segments.winback.length, color: '#e53e3e' },
+                { label: '高价值VIP', value: data.segments.highvalue.length, color: '#48bb78' },
+                { label: '付费转化率', value: m.convRate.toFixed(1) + '%', color: '#4fd1c5' },
+                { label: '复购率', value: m.repurchaseRate.toFixed(1) + '%', color: '#9f7aea' },
+                { label: '自动续费开启率', value: m.autoRate.toFixed(1) + '%', color: '#38b2ac' },
+                { label: '付费用户人均(ARPU)', value: '¥' + m.arpu.toFixed(0), color: '#f6ad55' },
+                { label: '游戏活跃玩家', value: m.gamePlayers, color: '#4299e1' },
+                { label: '游戏总下注', value: '¥' + m.gameTotalBet.toFixed(0), color: '#f6ad55' },
+                { label: '平台抽水(净收)', value: '¥' + m.gameHouseEdge.toFixed(0), color: '#48bb78' },
+                { label: '游戏高活未付费', value: m.gameConvUsers, color: '#e53e3e' }
             ];
             document.getElementById('insightMetrics').innerHTML = cards.map(c => `
                 <div class="stat-card">
@@ -3321,7 +3323,6 @@
                         <p>${c.label}</p>
                         <h3>${c.value}</h3>
                     </div>
-                    <div class="stat-icon">${c.icon}</div>
                 </div>`).join('');
         }
 
