@@ -1291,7 +1291,12 @@
             .sidebar { width: 100%; z-index: 500; overflow: visible; }
             .sidebar-header { padding: .75rem 1rem; flex-wrap: wrap; row-gap: .6rem; }
             .sidebar-actions { display: flex; }
+            .sidebar .logout-btn {
+                height: 34px; padding: 0 .8rem; display: inline-flex; align-items: center;
+                line-height: 1; box-sizing: border-box;
+            }
             .menu-item { white-space: nowrap; margin: 0; }
+            .menu-item.active::after { display: none; }
             .top-nav { display: none; }
             body { overflow: hidden; }
             .main-container { height: 100vh; min-height: 0; }
