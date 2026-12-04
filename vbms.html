@@ -1228,7 +1228,7 @@
         .stat-card { background: var(--surface); transition: background .16s; }
         .stat-card:hover { transform: none; background: var(--line-soft); }
         .stat-card::after { display: none; }
-        .stat-info h3 { font-size: 2rem; font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink-900) !important; }
+        .stat-info h3 { font-size: 2rem; font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink-900) !important; min-height: 1.6em; }
         .stat-info p {
             font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
             color: var(--ink-400); margin-top: .4rem;
@@ -1241,7 +1241,7 @@
         @media (min-width: 1200px) {
             #dashboardPage > .dashboard-grid:first-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
-        #dashboardPage > .dashboard-grid:first-child .stat-card { align-items: flex-start; }
+        #dashboardPage > .dashboard-grid:first-child .stat-card { align-items: center; text-align: center; }
         #dashboardPage > .dashboard-grid:first-child .stat-info p {
             font-family: inherit; font-size: 1.17em; font-weight: 700;
             letter-spacing: normal; text-transform: none; color: var(--ink-600);
