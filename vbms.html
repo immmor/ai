@@ -3201,10 +3201,16 @@
 
                 // ---- 游戏维度 ----
                 const g = gameByUser[user.username];
+                const favType = g
+                    ? (g.favType || (g.types
+                        ? (Object.keys(g.types).sort((a, b) => g.types[b] - g.types[a])[0] || '-')
+                        : '-'))
+                    : '-';
                 const game = g ? {
-                    plays: g.plays, bet: g.bet, win: g.win, net: g.net,
+                    plays: g.plays, bet: g.bet, win: g.win,
+                    net: g.net !== undefined ? g.net : (g.win || 0) - (g.bet || 0),
                     lastPlayTs: g.lastPlay ? _ts(g.lastPlay) : null,
-                    favType: g.favType
+                    favType
                 } : { plays: 0, bet: 0, win: 0, net: 0, lastPlayTs: null, favType: '-' };
                 if (game.plays > 0) { gamePlayers++; gameTotalBet += game.bet; gameTotalWin += game.win; }
                 const gameDays = game.lastPlayTs === null ? Infinity : Math.floor((now - game.lastPlayTs) / DAY_MS);
@@ -3470,14 +3476,14 @@
                 if (key === 'expiring') {
                     const badge = u.urgency === '紧急' ? '#e53e3e' : '#ed8936';
                     return `<tr><td>${u.username}</td>
-                        <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem;">${u.urgency}</span></td>
+                        <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem; white-space:nowrap;">${u.urgency}</span></td>
                         <td>${u.vExpireStr}（${u.daysToExpire}天）</td>
                         <td>${u.autoRenew ? '✅ 已开' : '❌ 未开'}</td><td>${gameText}</td><td>${reason}</td><td>${act}</td></tr>`;
                 }
                 if (key === 'winback') {
                     const badge = u.stage === '黄金召回期' ? '#e53e3e' : (u.stage === '沉睡期' ? '#ed8936' : '#a0aec0');
                     return `<tr><td>${u.username}</td>
-                        <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem;">${u.stage}</span></td>
+                        <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem; white-space:nowrap;">${u.stage}</span></td>
                         <td>${u.successCount}次 / ¥${u.successAmount.toFixed(0)}</td><td>${gameText}</td><td>${reason}</td><td>${act}</td></tr>`;
                 }
                 // highvalue
