@@ -1500,7 +1500,18 @@
                 <!-- 智能运营页面 -->
                 <div id="insightsPage" class="page-section" style="display: none;">
                     <div id="insightMetrics" class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-                        <div class="stat-card"><div class="stat-info"><h3></h3><p>加载中...</p></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>潜在可转化用户</p><h3></h3></div><div class="stat-icon">🎯</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>7天内待续费</p><h3></h3></div><div class="stat-icon">⏰</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>可召回流失用户</p><h3></h3></div><div class="stat-icon">🔁</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>高价值VIP</p><h3></h3></div><div class="stat-icon">👑</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>付费转化率</p><h3></h3></div><div class="stat-icon">💹</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>复购率</p><h3></h3></div><div class="stat-icon">🔂</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>自动续费开启率</p><h3></h3></div><div class="stat-icon">🔄</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>付费用户人均(ARPU)</p><h3></h3></div><div class="stat-icon">💰</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>游戏活跃玩家</p><h3></h3></div><div class="stat-icon">🎮</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>游戏总下注</p><h3></h3></div><div class="stat-icon">🎰</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>平台抽水(净收)</p><h3></h3></div><div class="stat-icon">🏦</div></div>
+                        <div class="stat-card"><div class="stat-info"><p>游戏高活未付费</p><h3></h3></div><div class="stat-icon">🎯</div></div>
                     </div>
 
                     <div class="data-table" style="margin-top: 1.5rem;">
@@ -3444,32 +3455,34 @@
             }
 
             tbody.innerHTML = list.map(u => {
+                const game = u.game || { plays: 0, favType: '-' };
+                const gameText = game.plays > 0 ? `玩${game.plays}次 · ${game.favType}` : '-';
                 const reason = `<span style="color:#718096; font-size:.85rem;">${(u.reasons || []).filter(Boolean).join('、')}</span>`;
                 const act = `<button class="action-btn edit-btn" onclick="sendInsightMessage('${u.username}','${key}')">发消息</button>
                              <button class="action-btn" onclick="editUser('${u.username}')">查看</button>`;
                 if (key === 'potential') {
                     const badge = u.level === '高意向' ? '#e53e3e' : (u.level === '中意向' ? '#ed8936' : '#a0aec0');
                     return `<tr><td>${u.username}</td>
-                        <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem;">${u.level}</span></td>
-                        <td><b>${u.score}</b></td><td>${reason}</td><td>${act}</td></tr>`;
+                        <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem; white-space:nowrap;">${u.level}</span></td>
+                        <td><b>${u.score}</b></td><td>${gameText}</td><td>${reason}</td><td>${act}</td></tr>`;
                 }
                 if (key === 'expiring') {
                     const badge = u.urgency === '紧急' ? '#e53e3e' : '#ed8936';
                     return `<tr><td>${u.username}</td>
                         <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem;">${u.urgency}</span></td>
                         <td>${u.vExpireStr}（${u.daysToExpire}天）</td>
-                        <td>${u.autoRenew ? '✅ 已开' : '❌ 未开'}</td><td>${reason}</td><td>${act}</td></tr>`;
+                        <td>${u.autoRenew ? '✅ 已开' : '❌ 未开'}</td><td>${gameText}</td><td>${reason}</td><td>${act}</td></tr>`;
                 }
                 if (key === 'winback') {
                     const badge = u.stage === '黄金召回期' ? '#e53e3e' : (u.stage === '沉睡期' ? '#ed8936' : '#a0aec0');
                     return `<tr><td>${u.username}</td>
                         <td><span style="color:#fff; background:${badge}; padding:2px 8px; border-radius:10px; font-size:.8rem;">${u.stage}</span></td>
-                        <td>${u.successCount}次 / ¥${u.successAmount.toFixed(0)}</td><td>${reason}</td><td>${act}</td></tr>`;
+                        <td>${u.successCount}次 / ¥${u.successAmount.toFixed(0)}</td><td>${gameText}</td><td>${reason}</td><td>${act}</td></tr>`;
                 }
                 // highvalue
                 return `<tr><td>${u.username}</td>
                     <td>${u.successCount}</td><td>¥${u.successAmount.toFixed(0)}</td>
-                    <td>${u.autoRenew ? '✅ 已开' : '❌ 未开'}</td><td>${reason}</td><td>${act}</td></tr>`;
+                    <td>${u.autoRenew ? '✅ 已开' : '❌ 未开'}</td><td>${gameText}</td><td>${reason}</td><td>${act}</td></tr>`;
             }).join('');
         }
 
@@ -3621,11 +3634,6 @@
             const sidebarRefresh = document.getElementById('sidebarRefreshBtn');
             if (sidebarRefresh) {
                 sidebarRefresh.style.display = pageName === 'dashboard' ? '' : 'none';
-            }
-
-            // 首次进入智能运营时自动加载一次，避免出现无标题的占位卡片
-            if (pageName === 'insights' && !insightData) {
-                loadInsights().catch(console.error);
             }
         }
 
