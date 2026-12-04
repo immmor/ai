@@ -1171,6 +1171,12 @@
         .edit-btn:hover { background: var(--accent-soft) !important; color: var(--accent) !important; }
         .delete-btn { color: #dc2626 !important; }
         [data-theme="dark"] .delete-btn { color: #f87171 !important; }
+        .action-btn.warn-btn { background: #d97706 !important; color: #fff !important; border-color: #d97706 !important; }
+        .action-btn.warn-btn:hover { background: #b45309 !important; border-color: #b45309 !important; }
+        .action-btn.violet-btn { background: #7c3aed !important; color: #fff !important; border-color: #7c3aed !important; }
+        .action-btn.violet-btn:hover { background: #6d28d9 !important; border-color: #6d28d9 !important; }
+        .action-btn.success-btn { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
+        .action-btn.success-btn:hover { background: #15803d !important; border-color: #15803d !important; }
         [style*="background:#f7fafc"], [style*="background: #f7fafc"],
         [style*="background-color:#f7fafc"], [style*="background-color: #f7fafc"] {
             background: var(--line-soft) !important; border-radius: 0 !important;
@@ -4177,7 +4183,7 @@
                 const ok = clash && v2ray;
                 const btn = ok
                     ? '<button type="button" class="action-btn edit-btn" style="flex-shrink:0; margin:0;" onclick="applyPickNodeLink(' + n.id + ')">选用替换</button>'
-                    : '<button type="button" class="action-btn" style="flex-shrink:0; margin:0; background:#cbd5e0; color:#fff; cursor:not-allowed;" disabled title="该节点 Clash / V2Ray 链接不完整，不可替换">链接不完整</button>';
+                    : '<button type="button" class="action-btn" style="flex-shrink:0; margin:0; background:#cbd5e0 !important; color:#fff !important; cursor:not-allowed;" disabled title="该节点 Clash / V2Ray 链接不完整，不可替换">链接不完整</button>';
                 return '<div style="display:flex; align-items:center; gap:0.75rem; padding:0.65rem 0.75rem; border-bottom:1px solid #edf2f7; background:' + (ok ? '#ffffff' : '#fff5f5') + ';">' +
                     '<div style="flex:1; min-width:0;">' +
                         '<div style="font-weight:600; color:#2d3748; font-size:0.88rem;">' + (n.email || '-') +
@@ -4731,7 +4737,7 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     <td>${infoText}</td>
                     <td style="min-width: 180px;">
                         <button class="action-btn edit-btn" onclick="clearUserLinks('${u.username}')" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">清空链接</button>
-                        <button class="action-btn" onclick="recommendLink('${u.username}', ${needsRecommendation})" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; ${needsRecommendation ? 'background-color:#48bb78;color:white;' : ''}">${needsRecommendation ? '🔄推荐替换' : '推荐替换'}</button>
+                        <button class="action-btn ${needsRecommendation ? 'success-btn' : ''}" onclick="recommendLink('${u.username}', ${needsRecommendation})" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">${needsRecommendation ? '🔄推荐替换' : '推荐替换'}</button>
                     </td>
                 </tr>`;
             }
@@ -5361,9 +5367,9 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     <td style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 0.5rem 0;">
                         <button class="action-btn edit-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="editNode(${node.id})">编辑</button>
                         <button class="action-btn delete-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="deleteNode(${node.id})">删除</button>
-                        <button class="action-btn" style="background-color:#ed8936;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'month')">替换月链接</button>
-                        <button class="action-btn" style="background-color:#ed8936;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'year')">替换年链接</button>
-                        <button class="action-btn" style="background-color:#9f7aea;color:white;font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="openReplaceLinkUsers(${node.id})">替换</button>
+                        <button class="action-btn warn-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'month')">替换月链接</button>
+                        <button class="action-btn warn-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'year')">替换年链接</button>
+                        <button class="action-btn violet-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="openReplaceLinkUsers(${node.id})">替换</button>
                         <button class="action-btn delete-btn" style="font-size:0.75rem;padding:0.25rem 0.5rem;" onclick="clearNodeLinks(${node.id})">清空链接</button>
                     </td>
                 </tr>

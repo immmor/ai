@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>刺猬跳舞</title>
+<style>
+  :root { --beat: .5s; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #4a1d7a, #1a0730 70%);
+    font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+    color: #fff;
+  }
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  h1 {
+    position: absolute; top: 4vh; left: 0; right: 0; margin: 0; text-align: center;
+    font-size: clamp(20px, 4vmin, 34px); letter-spacing: .2em; text-shadow: 0 0 18px #ff4f8b;
+  }
+
+  /* 舞台灯光 */
+  .beam {
+    position: absolute; left: 50%; top: 30%;
+    width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax;
+    mix-blend-mode: screen; pointer-events: none;
+    animation: spin 12s linear infinite;
+  }
+  .b1 { background: conic-gradient(from 0deg, transparent 0 42deg, rgba(255,79,139,.38) 47deg 53deg, transparent 58deg 360deg); }
+  .b2 { background: conic-gradient(from 180deg, transparent 0 42deg, rgba(80,220,255,.34) 47deg 53deg, transparent 58deg 360deg); animation-direction: reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 地板 */
+  .floor {
+    position: absolute; left: -20%; right: -20%; bottom: 0; height: 34%;
+    display: flex; transform: perspective(500px) rotateX(58deg); transform-origin: bottom;
+    background: #150726;
+  }
+  .floor i { flex: 1; animation: tile calc(var(--beat) * 4) linear infinite; }
+  .floor i:nth-child(4n+1) { --c1: #ff4f8b; --c2: #3a1466; animation-delay: 0s; }
+  .floor i:nth-child(4n+2) { --c1: #50dcff; --c2: #2a0f4d; animation-delay: calc(var(--beat) * -1); }
+  .floor i:nth-child(4n+3) { --c1: #ffe14f; --c2: #3a1466; animation-delay: calc(var(--beat) * -2); }
+  .floor i:nth-child(4n+4) { --c1: #9dff6b; --c2: #2a0f4d; animation-delay: calc(var(--beat) * -3); }
+  @keyframes tile { 0%, 100% { background: var(--c2); } 12% { background: var(--c1); } 40% { background: var(--c2); } }
+
+  /* 刺猬 */
+  #hog {
+    position: absolute; left: 50%; bottom: 13vh; width: min(74vmin, 460px);
+    transform: translateX(-50%); overflow: visible;
+  }
+  #hog g, #hog ellipse, #hog circle { transform-box: view-box; }
+
+  .shadow { fill: rgba(0,0,0,.45); transform-origin: 200px 322px; animation: shadow 1s ease-in-out infinite; }
+  @keyframes shadow { 0%, 50%, 100% { transform: scale(1); } 25%, 75% { transform: scale(.78); } }
+
+  .jump { animation: jump 4s ease-in-out infinite; }
+  @keyframes jump {
+    0%, 78%, 100% { transform: translateY(0); }
+    86%, 94% { transform: translateY(-64px); }
+    90% { transform: translateY(-76px); }
+  }
+  .twirl { transform-origin: 200px 200px; animation: twirl 4s linear infinite; }
+  @keyframes twirl {
+    0%, 79% { transform: scaleX(1); }
+    85% { transform: scaleX(-1); }
+    91% { transform: scaleX(1); }
+    96% { transform: scaleX(-1); }
+    100% { transform: scaleX(1); }
+  }
+  .dancer { transform-origin: 200px 310px; animation: bounce 1s ease-in-out infinite; }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0) rotate(-7deg); }
+    25% { transform: translateY(-16px) rotate(0deg); }
+    50% { transform: translateY(0) rotate(7deg); }
+    75% { transform: translateY(-16px) rotate(0deg); }
+  }
+
+  .spikes { transform-origin: 200px 190px; animation: pulse var(--beat) ease-out infinite; }
+  @keyframes pulse { 0% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+  .armL { transform-origin: 122px 208px; animation: armL 1s ease-in-out infinite; }
+  @keyframes armL { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(78deg); } }
+  .armR { transform-origin: 278px 208px; animation: armR 1s ease-in-out infinite; }
+  @keyframes armR { 0%, 100% { transform: rotate(-78deg); } 50% { transform: rotate(8deg); } }
+
+  .legL { transform-origin: 170px 268px; animation: legL 1s ease-in-out infinite; }
+  @keyframes legL { 0%, 100% { transform: translateY(-12px) rotate(-14deg); } 50% { transform: none; } }
+  .legR { transform-origin: 230px 268px; animation: legR 1s ease-in-out infinite; }
+  @keyframes legR { 0%, 100% { transform: none; } 50% { transform: translateY(-12px) rotate(14deg); } }
+
+  .eye { transform-origin: 200px 180px; animation: blink 3.2s infinite; }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+
+  /* 音符 */
+  .notes span {
+    position: absolute; bottom: 42%; font-size: clamp(24px, 5vmin, 40px); opacity: 0;
+    animation: note 2.4s linear infinite; text-shadow: 0 0 12px currentColor;
+  }
+  .notes span:nth-child(1) { left: 20%; color: #ff7eb6; --dx: -50px; animation-delay: 0s; }
+  .notes span:nth-child(2) { left: 76%; color: #7ee8fa; --dx: 50px; animation-delay: .6s; }
+  .notes span:nth-child(3) { left: 30%; color: #ffe14f; --dx: -24px; animation-delay: 1.2s; }
+  .notes span:nth-child(4) { left: 68%; color: #9dff6b; --dx: 34px; animation-delay: 1.8s; }
+  @keyframes note {
+    0% { transform: translate(0, 0) scale(.6) rotate(-12deg); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(var(--dx), -190px) scale(1.3) rotate(16deg); opacity: 0; }
+  }
+
+  .bar { position: fixed; bottom: 3vh; left: 0; right: 0; display: flex; gap: 12px; justify-content: center; }
+  button {
+    font: inherit; padding: 8px 18px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,.14); color: #fff; backdrop-filter: blur(6px);
+  }
+  button:hover { background: rgba(255,255,255,.26); }
+
+  .paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <h1>刺猬跳舞</h1>
+  <div class="beam b1"></div>
+  <div class="beam b2"></div>
+
+  <div class="floor">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+
+  <div class="notes"><span>♪</span><span>♫</span><span>♪</span><span>♫</span></div>
+
+  <svg id="hog" viewBox="0 0 400 360" role="img" aria-label="一只戴耳机跳舞的刺猬">
+    <ellipse class="shadow" cx="200" cy="322" rx="92" ry="12"/>
+    <g class="jump"><g class="twirl"><g class="dancer">
+      <g class="legL">
+        <rect x="160" y="262" width="20" height="44" rx="10" fill="#e6bd88"/>
+        <ellipse cx="164" cy="306" rx="26" ry="13" fill="#d99b5e"/>
+      </g>
+      <g class="legR">
+        <rect x="220" y="262" width="20" height="44" rx="10" fill="#e6bd88"/>
+        <ellipse cx="236" cy="306" rx="26" ry="13" fill="#d99b5e"/>
+      </g>
+
+      <g class="spikes"></g>
+      <circle cx="200" cy="190" r="95" fill="#f2d3a2"/>
+
+      <g class="armL"><ellipse cx="92" cy="228" rx="34" ry="13" transform="rotate(-30 92 228)" fill="#e6bd88"/></g>
+      <g class="armR"><ellipse cx="308" cy="228" rx="34" ry="13" transform="rotate(30 308 228)" fill="#e6bd88"/></g>
+
+      <ellipse cx="200" cy="206" rx="54" ry="42" fill="#fbe8c8"/>
+      <circle cx="146" cy="214" r="13" fill="#ff8fa3" opacity=".55"/>
+      <circle cx="254" cy="214" r="13" fill="#ff8fa3" opacity=".55"/>
+      <g class="eye">
+        <circle cx="170" cy="180" r="10" fill="#3b2416"/>
+        <circle cx="174" cy="176" r="3.5" fill="#fff"/>
+        <circle cx="230" cy="180" r="10" fill="#3b2416"/>
+        <circle cx="234" cy="176" r="3.5" fill="#fff"/>
+      </g>
+      <ellipse cx="200" cy="208" rx="11" ry="8" fill="#3b2416"/>
+      <path d="M185 224 Q200 240 215 224" fill="none" stroke="#3b2416" stroke-width="4" stroke-linecap="round"/>
+
+      <path d="M118 172 A82 82 0 0 1 282 172" fill="none" stroke="#2d2d3a" stroke-width="9" stroke-linecap="round"/>
+      <rect x="96" y="150" width="27" height="52" rx="12" fill="#ff4f8b"/>
+      <rect x="277" y="150" width="27" height="52" rx="12" fill="#ff4f8b"/>
+    </g></g></g>
+  </svg>
+</div>
+
+<div class="bar">
+  <button id="play">⏸ 暂停</button>
+  <button id="sound">🔇 音乐</button>
+</div>
+
+<script>
+  // 刺
+  const NS = 'http://www.w3.org/2000/svg';
+  const spikes = document.querySelector('.spikes');
+  const pt = (r, t) => `${(200 + r * Math.cos(t)).toFixed(1)},${(190 + r * Math.sin(t)).toFixed(1)}`;
+  [[20, 86, 132, '#6f4520'], [20, 86, 120, '#96602e']].forEach(([n, r, tip, color], layer) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i + layer * 0.5) / n * Math.PI * 2, w = 0.17;
+      if (190 + tip * Math.sin(a) > 284) continue; // 底部不长刺，留给脚
+      const p = document.createElementNS(NS, 'polygon');
+      p.setAttribute('points', [pt(r, a - w), pt(tip, a), pt(r, a + w)].join(' '));
+      p.setAttribute('fill', color);
+      spikes.appendChild(p);
+    }
+  });
+
+  // 暂停 / 播放
+  const playBtn = document.getElementById('play');
+  playBtn.onclick = () => {
+    const paused = document.body.classList.toggle('paused');
+    playBtn.textContent = paused ? '▶ 播放' : '⏸ 暂停';
+    if (paused) stopMusic();
+  };
+
+  // 音乐：WebAudio 合成的 120 BPM 小节拍
+  let ctx, timer, step = 0;
+  const BASS = [110, 110, 147, 110, 165, 147, 131, 110];
+
+  function kick(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + .12);
+    g.gain.setValueAtTime(1, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + .25);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + .25);
+  }
+  function hat(t) {
+    const buf = ctx.createBuffer(1, ctx.sampleRate * .05, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'highpass'; f.frequency.value = 7000;
+    s.buffer = buf;
+    g.gain.setValueAtTime(.22, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + .05);
+    s.connect(f).connect(g).connect(ctx.destination);
+    s.start(t);
+  }
+  function bass(t, freq) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(.35, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + .2);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + .2);
+  }
+  function tick() {
+    const t = ctx.currentTime + .05;
+    if (step % 2 === 0) kick(t); else hat(t);
+    bass(t, BASS[step % 8]);
+    step++;
+  }
+  function stopMusic() {
+    clearInterval(timer); timer = null;
+    document.getElementById('sound').textContent = '🔇 音乐';
+  }
+  document.getElementById('sound').onclick = () => {
+    if (timer) return stopMusic();
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    timer = setInterval(tick, 250);
+    document.getElementById('sound').textContent = '🔊 音乐';
+  };
+</script>
+</body>
+</html>
