@@ -1311,6 +1311,18 @@
         @media (max-width: 900px) {
             .modal-content { overflow-x: hidden; }
         }
+        /* WebKit/Safari（含 iOS 与 macOS 内置 WebView）：原生日期控件有不可压缩的最小宽度，
+           去掉原生外壳才能随容器收缩；日期值与点击唤起选择器不受影响。
+           @supports (font: -apple-system-body) 仅在 WebKit 下为真，Chrome/Firefox 不受影响。 */
+        @supports (font: -apple-system-body) {
+            .form-group input[type="date"],
+            .form-group input[type="datetime-local"] {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 100%; max-width: 100%; min-width: 0;
+                box-sizing: border-box;
+            }
+        }
 
         /* 分页控件：等宽直角 */
         #userPagination { background: var(--surface); border-top: 1px solid var(--line); }
