@@ -1321,6 +1321,9 @@
                 appearance: none;
                 width: 100%; max-width: 100%; min-width: 0;
                 box-sizing: border-box;
+                /* 空值时内部无内容，补上与其他输入框一致的高度 */
+                min-height: calc(1.5em + 1.24rem + 2px);
+                line-height: 1.5;
             }
         }
 
