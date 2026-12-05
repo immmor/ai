@@ -1291,6 +1291,12 @@
         .form-group input[type="date"],
         .form-group input[type="datetime-local"] {
             width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+            overflow: hidden;
+        }
+        /* 日历按钮/日期段在窄屏下不撑开滚动区域 */
+        .form-group input[type="date"]::-webkit-datetime-edit,
+        .form-group input[type="datetime-local"]::-webkit-datetime-edit {
+            padding: 0; min-width: 0; overflow: hidden;
         }
 
         /* 分页控件：等宽直角 */
