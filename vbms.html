@@ -1286,6 +1286,13 @@
             outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
         }
 
+        /* 日期 / 日期时间选择器：只做宽度收缩，不改原生内容和图标样式 */
+        .form-group { min-width: 0; }
+        .form-group input[type="date"],
+        .form-group input[type="datetime-local"] {
+            width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+        }
+
         /* 分页控件：等宽直角 */
         #userPagination { background: var(--surface); border-top: 1px solid var(--line); }
         #userPagination button, #userPagination input, #userPagination select {
