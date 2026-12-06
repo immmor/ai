@@ -2469,7 +2469,7 @@
                     </div>
                     <div class="form-group" style="grid-column: span 2;">
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                            <button type="button" onclick="openPickNodeLinkModal()" style="background-color:#9f7aea; color:white; padding:0.5rem 1rem; border:none; border-radius:4px; cursor:pointer;">替换链接</button>
+                            <button type="button" onclick="openPickNodeLinkModal('user')" style="background-color:#9f7aea; color:white; padding:0.5rem 1rem; border:none; border-radius:4px; cursor:pointer;">替换链接</button>
                             <span style="color:#718096; font-size:0.85rem;">从"节点链接管理"中选择节点，点击后 Clash 与 V2Ray 两个链接会<b>同时</b>填入上方两个输入框</span>
                         </div>
                     </div>
@@ -2546,10 +2546,10 @@
     <div id="pickNodeLinkModal" class="modal">
         <div class="modal-content" style="max-width: 860px;">
             <div class="modal-header">
-                <h3>替换链接（来自节点链接管理）</h3>
+                <h3 id="pickNodeLinkTitle">替换链接（来自节点链接管理）</h3>
                 <button class="close-btn" onclick="closePickNodeLinkModal()">&times;</button>
             </div>
-            <div style="margin-bottom: 0.75rem; font-size: 0.85rem; color: #718096;">点击下方任一节点的"选用替换"，将<b>同时</b>替换该用户编辑表单中的 Clash 与 V2Ray 两个链接。</div>
+            <div id="pickNodeLinkHint" style="margin-bottom: 0.75rem; font-size: 0.85rem; color: #718096;">点击下方任一节点的"选用替换"，将<b>同时</b>替换该用户编辑表单中的 Clash 与 V2Ray 两个链接。</div>
             <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 0.75rem;">
                 <input type="text" id="pickNodeLinkSearch" placeholder="搜索邮箱 / Clash / V2Ray 链接" oninput="filterPickNodeLinkList()" style="flex:1; padding:0.5rem; border:1px solid #e2e8f0; border-radius:4px;">
                 <span id="pickNodeLinkCount" style="color:#718096; font-size:0.85rem;"></span>
@@ -2618,6 +2618,10 @@
                     </label>
                 </div>
                 <div id="replaceLinkUsers" style="margin-top:0.5rem;line-height:1.8; max-height:180px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem;"></div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:0.6rem; flex-wrap:wrap;">
+                <span style="font-size:0.82rem; color:#718096;">新链接可手动填写，也可从节点链接管理中选择</span>
+                <button type="button" class="action-btn violet-btn" style="margin:0; flex-shrink:0;" onclick="openPickNodeLinkModal('replace')">从节点链接管理选择</button>
             </div>
             <div class="form-group">
                 <label>新的 Clash 链接</label>
@@ -4187,8 +4191,17 @@
         }
 
         // 打开"从节点库替换链接"选择弹窗（来源：节点链接管理 /api/node）
-        async function openPickNodeLinkModal() {
+        // mode: 'user' = 填入用户编辑表单；'replace' = 填入"替换所有用户"弹窗的新链接；不传则沿用上次模式（供刷新使用）
+        async function openPickNodeLinkModal(mode) {
+            if (mode === 'user' || mode === 'replace') window.pickNodeLinkMode = mode;
+            const isReplace = window.pickNodeLinkMode === 'replace';
             document.getElementById('pickNodeLinkModal').style.display = 'flex';
+            // 替换弹窗在 DOM 中更靠后，需要提高层级才能盖在它上面
+            document.getElementById('pickNodeLinkModal').style.zIndex = isReplace ? '1200' : '1000';
+            document.getElementById('pickNodeLinkTitle').textContent = isReplace ? '选择新的替换链接' : '替换链接（来自节点链接管理）';
+            document.getElementById('pickNodeLinkHint').innerHTML = isReplace
+                ? '点击下方任一节点的"选用替换"，将<b>同时</b>填入替换弹窗中的新 Clash / 新 V2Ray 链接。'
+                : '点击下方任一节点的"选用替换"，将<b>同时</b>替换该用户编辑表单中的 Clash 与 V2Ray 两个链接。';
             document.getElementById('pickNodeLinkSearch').value = '';
             const listBox = document.getElementById('pickNodeLinkList');
             listBox.innerHTML = '<div style="padding:2rem;text-align:center;color:#718096;">加载节点链接中...</div>';
@@ -4263,6 +4276,13 @@
             const v2ray = (node.v2ray_link || '').trim();
             if (!clash || !v2ray) {
                 alert('该节点链接不完整，无法替换');
+                return;
+            }
+            if (window.pickNodeLinkMode === 'replace') {
+                document.getElementById('newReplaceClash').value = clash;
+                document.getElementById('newReplaceV2ray').value = v2ray;
+                closePickNodeLinkModal();
+                document.getElementById('replaceLinkHint').textContent = '已填入所选节点的链接，确认后点击"执行替换"';
                 return;
             }
             document.getElementById('userVLinkClash').value = clash;
