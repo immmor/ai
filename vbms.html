@@ -5217,15 +5217,15 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
 
             // 去 users 表找出所有 v_link_clash / v_link_v2ray 等于源链接的用户
             const usersResult = await apiRequest('/api/users?page=1&limit=9999', 'GET');
-            let matchedUsernames = [];
+            let matchedUsers = [];
             if (usersResult.code === 200 && usersResult.data?.users) {
-                matchedUsernames = usersResult.data.users
+                matchedUsers = usersResult.data.users
                     .filter(u =>
                         (sourceClash && (u.v_link_clash || '').trim() === sourceClash) ||
                         (sourceV2ray && (u.v_link_v2ray || '').trim() === sourceV2ray)
-                    )
-                    .map(u => u.username);
+                    );
             }
+            const matchedUsernames = matchedUsers.map(u => u.username);
             window.replaceLinkMatchedUsers = matchedUsernames;
 
             document.getElementById('replaceLinkSourceText').textContent =
@@ -5233,8 +5233,18 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             document.getElementById('replaceLinkCount').textContent = matchedUsernames.length
                 ? `已选择 ${matchedUsernames.length} / ${matchedUsernames.length} 个使用该链接的用户`
                 : '未匹配到使用该链接的用户';
-            document.getElementById('replaceLinkUsers').innerHTML = matchedUsernames.length
-                ? matchedUsernames.map(name => `<label style="display:inline-flex; align-items:center; gap:0.35rem; background:#edf2f7; color:#2d3748; font-size:0.78rem; padding:0.2rem 0.5rem; border-radius:4px; margin:0.2rem; cursor:pointer;"><input type="checkbox" class="replaceLinkUserCheck" value="${aiEsc(name)}" checked onchange="updateReplaceLinkSelection()">${aiEsc(name)}</label>`).join('')
+            document.getElementById('replaceLinkUsers').innerHTML = matchedUsers.length
+                ? matchedUsers.map(u => {
+                    const exp = parseVip(u.v_expire_date);
+                    const isVip = !!exp && exp.getTime() > Date.now();
+                    const expText = isVip ? fmtVip(u.v_expire_date).split(' ')[0] : '';
+                    return `<label style="display:inline-flex; align-items:center; gap:0.35rem; background:#edf2f7; color:#2d3748; font-size:0.78rem; padding:0.2rem 0.5rem; border-radius:4px; margin:0.2rem; cursor:pointer;">` +
+                        `<input type="checkbox" class="replaceLinkUserCheck" value="${aiEsc(u.username)}" checked onchange="updateReplaceLinkSelection()">` +
+                        `<span>${aiEsc(u.username)}</span>` +
+                        `<span style="font-size:0.68rem; padding:0.02rem 0.28rem; border-radius:3px; background:${isVip ? '#e9d8fd' : '#e2e8f0'}; color:${isVip ? '#6b46c1' : '#718096'};">${isVip ? 'VIP' : '普通'}</span>` +
+                        (expText ? `<span style="font-size:0.7rem; color:#718096;">至 ${expText}</span>` : '') +
+                        `</label>`;
+                }).join('')
                 : '<span style="color:#e53e3e;">未匹配到任何用户</span>';
             const selectAll = document.getElementById('replaceLinkSelectAll');
             if (selectAll) {
