@@ -5243,6 +5243,7 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                         `<span>${aiEsc(u.username)}</span>` +
                         `<span style="font-size:0.68rem; padding:0.02rem 0.28rem; border-radius:3px; background:${isVip ? '#e9d8fd' : '#e2e8f0'}; color:${isVip ? '#6b46c1' : '#718096'};">${isVip ? 'VIP' : '普通'}</span>` +
                         (expText ? `<span style="font-size:0.7rem; color:#718096;">至 ${expText}</span>` : '') +
+                        `<button type="button" data-username="${aiEsc(u.username)}" onclick="event.preventDefault(); event.stopPropagation(); checkUserClashLink(this.dataset.username);" style="border:none; background:none; padding:0; color:#4a5568; font-size:0.7rem; text-decoration:underline; cursor:pointer;">检测</button>` +
                         `</label>`;
                 }).join('')
                 : '<span style="color:#e53e3e;">未匹配到任何用户</span>';
@@ -5462,6 +5463,7 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     <td>${node.expire_date || '-'}</td>
                     <td style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 0.5rem 0;">
                         <button class="action-btn edit-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="editNode(${node.id})">编辑</button>
+                        <button class="action-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="checkUserClashLink('${(node.email || '').replace(/'/g, "\\'")}')">检测</button>
                         <button class="action-btn delete-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="deleteNode(${node.id})">删除</button>
                         <button class="action-btn warn-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'month')">替换月链接</button>
                         <button class="action-btn warn-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'year')">替换年链接</button>
