@@ -848,13 +848,14 @@
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
             border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none;
         }
-        .secret-input-wrap { position: relative; display: flex; align-items: center; }
-        .secret-input-wrap input { padding-right: 2.85rem; }
+        .secret-input-wrap { position: relative; display: flex; align-items: stretch; }
+        .secret-input-wrap input { padding-right: 3rem; }
         .secret-toggle-btn {
-            position: absolute; right: .35rem; top: 50%; transform: translateY(-50%);
+            position: absolute; top: 1px; right: 1px; bottom: 1px;
             display: inline-flex; align-items: center; justify-content: center;
-            width: 2rem; height: 2rem; padding: 0; border: none; border-radius: 7px;
-            background: transparent; color: var(--ink-400); cursor: pointer;
+            width: 2.6rem; padding: 0;
+            border: none; border-left: 1px solid #dfe5ee; border-radius: 0 8px 8px 0;
+            background: var(--canvas); color: var(--ink-400); cursor: pointer;
             transition: background .16s, color .16s;
         }
         .secret-toggle-btn:hover { background: var(--line-soft); color: var(--ink-600); }
