@@ -2641,6 +2641,7 @@
                     <label id="replaceLinkSelectAllWrap" style="display:flex; align-items:center; gap:0.35rem; font-size:0.82rem; color:#4a5568; cursor:pointer;">
                         <input type="checkbox" id="replaceLinkSelectAll" checked onchange="toggleReplaceLinkUsers(this.checked)"> 全选
                     </label>
+                    <button type="button" class="action-btn" style="margin:0; font-size:0.75rem; padding:0.25rem 0.5rem;" onclick="checkNodeLink(window.replaceLinkSourceNodeId)">检测</button>
                 </div>
                 <div id="replaceLinkUsers" style="margin-top:0.5rem;line-height:1.8; max-height:180px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:6px; padding:0.5rem;"></div>
             </div>
@@ -5281,7 +5282,6 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                         `<span>${aiEsc(u.username)}</span>` +
                         `<span style="font-size:0.68rem; padding:0.02rem 0.28rem; border-radius:3px; background:${isVip ? '#e9d8fd' : '#e2e8f0'}; color:${isVip ? '#6b46c1' : '#718096'};">${isVip ? 'VIP' : '普通'}</span>` +
                         (expText ? `<span style="font-size:0.7rem; color:#718096;">至 ${expText}</span>` : '') +
-                        `<button type="button" data-username="${aiEsc(u.username)}" onclick="event.preventDefault(); event.stopPropagation(); checkUserClashLink(this.dataset.username);" style="border:none; background:none; padding:0; color:#4a5568; font-size:0.7rem; text-decoration:underline; cursor:pointer;">检测</button>` +
                         `</label>`;
                 }).join('')
                 : '<span style="color:#e53e3e;">未匹配到任何用户</span>';
