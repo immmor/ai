@@ -5023,6 +5023,44 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             alert(`${username} 检测失败: ${result.msg || '链接无效或请求失败'}`);
         }
 
+        // 检测任意订阅链接（节点用，不需要用户名）
+        async function checkLinkStatus(link, label) {
+            if (!link) {
+                alert(`${label || '该节点'} 没有可检测的链接`);
+                return;
+            }
+            const result = await newApiRequest(`/api/check-link?url=${encodeURIComponent(link)}`, 'GET');
+            const data = result && result.data;
+            const info = data && data.subscription_userinfo;
+            if (info) {
+                const m = info.match(/upload=(\d+); download=(\d+); total=(\d+); expire=(\d+)/);
+                if (m) {
+                    const toGB = n => (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+                    const toDate = t => new Date(t * 1000).toLocaleDateString();
+                    alert(`${label || '链接'}\n↑${toGB(m[1])} ↓${toGB(m[2])} 总${toGB(m[3])} 到期${toDate(m[4])}`);
+                    return;
+                }
+            }
+            const reason = (data && (data.error || (data.status ? 'HTTP ' + data.status : ''))) || (result && result.msg) || '链接无效或请求失败';
+            alert(`${label || '链接'} 检测失败: ${reason}`);
+        }
+
+        // 节点链接管理：按节点 id 检测其 Clash 链接
+        function checkNodeLink(id) {
+            const node = (window.currentNodeList || []).find(n => n.id === id);
+            if (!node) {
+                alert('未找到该节点，请刷新后重试');
+                return;
+            }
+            if (node.clash_link) {
+                checkLinkStatus(node.clash_link.trim(), node.email || '节点链接');
+            } else if (node.v2ray_link) {
+                checkLinkStatus(node.v2ray_link.trim(), node.email || '节点链接');
+            } else {
+                alert('该节点暂无链接可检测');
+            }
+        }
+
         // 生成节点订阅链接
         async function generateNodeLink(username) {
             if (!username) {
@@ -5463,7 +5501,7 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     <td>${node.expire_date || '-'}</td>
                     <td style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 0.5rem 0;">
                         <button class="action-btn edit-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="editNode(${node.id})">编辑</button>
-                        <button class="action-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="checkUserClashLink('${(node.email || '').replace(/'/g, "\\'")}')">检测</button>
+                        <button class="action-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="checkNodeLink(${node.id})">检测</button>
                         <button class="action-btn delete-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="deleteNode(${node.id})">删除</button>
                         <button class="action-btn warn-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'month')">替换月链接</button>
                         <button class="action-btn warn-btn" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" onclick="replaceDefaultLink('${node.clash_link || ''}', '${node.v2ray_link || ''}', 'year')">替换年链接</button>
