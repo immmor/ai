@@ -2855,33 +2855,48 @@ function startRechargeTimer(btn,orderNo,amount,paymentType,onClose){
     if(!timeReady)return;
     btn.style.cssText=allChecked()?readyStyle:waitStyle;
   }));
-  const lastRechargeTime=localStorage.getItem('lastRechargeTime');
-  const now=Date.now();
+  const startCountdown=()=>{
+    let countdown=30;
+    btn.textContent=t('vpay.confirmRechargeCountdown',{countdown:countdown});
+    const timer=setInterval(()=>{
+      countdown--;
+      if(countdown<0){
+        clearInterval(timer);
+        timeReady=true;
+        btn.style.cssText=allChecked()?readyStyle:waitStyle;
+        btn.disabled=false;
+        btn.textContent=t('staticPay.confirmRecharge');
+        btn.onclick=function(){
+          if(!allChecked()){showToast(t('vpay.checkAllSteps'),'error');return;}
+          this.disabled=true;
+          this.textContent=t('vpay.processing');
+          confirmRecharge(orderNo,amount,paymentType,onClose);
+        };
+      }else btn.textContent=t('vpay.confirmRechargeCountdown',{countdown:countdown});
+    },1000);
+  };
+  const lastRechargeTime=parseInt(localStorage.getItem('lastRechargeTime')||'0',10);
   const COOLDOWN_TIME=86400000;
-  if(lastRechargeTime&&(now-parseInt(lastRechargeTime))<COOLDOWN_TIME){
-    btn.textContent=t('vpay.cooldown');
+  let remain=lastRechargeTime?COOLDOWN_TIME-(Date.now()-lastRechargeTime):0;
+  if(remain>0){
     btn.style.background='#666';
     btn.disabled=true;
+    const renderCooldown=()=>{
+      const s=Math.max(0,Math.ceil(remain/1000));
+      const hh=String(Math.floor(s/3600)).padStart(2,'0');
+      const mm=String(Math.floor(s%3600/60)).padStart(2,'0');
+      const ss=String(s%60).padStart(2,'0');
+      btn.textContent=t('staticPay.cooldown',{time:hh+':'+mm+':'+ss});
+    };
+    renderCooldown();
+    const cdTimer=setInterval(()=>{
+      remain-=1000;
+      if(remain<=0){clearInterval(cdTimer);startCountdown();return;}
+      renderCooldown();
+    },1000);
     return;
   }
-  let countdown=30;
-  btn.textContent=t('vpay.confirmRechargeCountdown',{countdown:countdown});
-  const timer=setInterval(()=>{
-    countdown--;
-    if(countdown<0){
-      clearInterval(timer);
-      timeReady=true;
-      btn.style.cssText=allChecked()?readyStyle:waitStyle;
-      btn.disabled=false;
-      btn.textContent=t('staticPay.confirmRecharge');
-      btn.onclick=function(){
-        if(!allChecked()){showToast(t('vpay.checkAllSteps'),'error');return;}
-        this.disabled=true;
-        this.textContent=t('vpay.processing');
-        confirmRecharge(orderNo,amount,paymentType,onClose);
-      };
-    }else btn.textContent=t('vpay.confirmRechargeCountdown',{countdown:countdown});
-  },1000);
+  startCountdown();
 }
 
 async function confirmRecharge(orderNo,amount,paymentType,onClose){
