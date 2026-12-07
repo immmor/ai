@@ -867,9 +867,28 @@
             -webkit-overflow-scrolling: touch;
         }
         .ai-provider-strip .ai-provider-card {
-            flex: 0 0 auto; width: min(340px, 82vw); scroll-snap-align: start;
+            flex: 0 0 100%; width: 100%; scroll-snap-align: start;
             box-sizing: border-box;
         }
+        /* 中屏两列、大屏三列，每屏卡片正好撑满可视宽度 */
+        @media (min-width: 768px) {
+            .ai-provider-strip .ai-provider-card {
+                flex-basis: calc((100% - .9rem) / 2); width: calc((100% - .9rem) / 2);
+            }
+        }
+        @media (min-width: 1200px) {
+            .ai-provider-strip .ai-provider-card {
+                flex-basis: calc((100% - 1.8rem) / 3); width: calc((100% - 1.8rem) / 3);
+            }
+        }
+        /* 分页圆点 */
+        .ai-provider-dots { display: none; justify-content: center; align-items: center; gap: .45rem; margin-top: .85rem; }
+        .ai-provider-dots button {
+            width: 7px; height: 7px; padding: 0; border: none; border-radius: 50%;
+            background: var(--line); cursor: pointer; transition: background .16s, transform .16s;
+        }
+        .ai-provider-dots button.active { background: var(--accent); transform: scale(1.2); }
+        .ai-provider-dots button:hover { background: var(--ink-400); }
         select {
             appearance: none; -webkit-appearance: none; -moz-appearance: none;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
@@ -1954,6 +1973,7 @@
                         <div style="padding: 1.5rem 2rem 2rem;">
                             <div style="font-size:.85rem; color:var(--ink-400); margin-bottom:1rem;">用于预测模板生成与消息翻译，仅保存在本机浏览器。左右滑动查看全部供应商；同一时间只有一个供应商生效，请求失败不会自动切换或重试。</div>
                             <div id="aiProviderList" class="ai-provider-strip"></div>
+                            <div id="aiProviderDots" class="ai-provider-dots"></div>
                         </div>
                     </div>
                 </div>
@@ -5556,8 +5576,10 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             const box = document.getElementById('aiProviderList');
             if (!box) return;
             const list = loadAiProviders();
+            const dots = document.getElementById('aiProviderDots');
             if (!list.length) {
                 box.innerHTML = '<div style="flex:0 0 100%; padding:1rem; border:1px dashed var(--line); border-radius:10px; color:var(--ink-400); box-sizing:border-box;">暂无 AI 供应商，请点击右上角「添加供应商」。</div>';
+                if (dots) { dots.innerHTML = ''; dots.style.display = 'none'; }
                 return;
             }
             box.innerHTML = list.map(p => `
@@ -5592,7 +5614,54 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     </div>
                     <button type="button" class="action-btn edit-btn" onclick="saveAiProvider('${p.id}')" style="margin-top:.5rem;">保存</button>
                 </div>`).join('');
+            updateAiProviderDots();
         }
+        // 每屏显示几个供应商（与 CSS 断点保持一致）
+        function aiProviderPageSize() {
+            const w = window.innerWidth;
+            if (w < 768) return 1;
+            if (w < 1200) return 2;
+            return 3;
+        }
+        // 计算分页圆点：页数 = 卡片数 / 每屏卡片数，当前页由滚动位置得出
+        function updateAiProviderDots() {
+            const strip = document.getElementById('aiProviderList');
+            const dots = document.getElementById('aiProviderDots');
+            if (!strip || !dots) return;
+            const cards = strip.querySelectorAll('.ai-provider-card');
+            const per = aiProviderPageSize();
+            const pages = Math.ceil(cards.length / per);
+            if (pages <= 1) { dots.innerHTML = ''; dots.style.display = 'none'; return; }
+            const gap = parseFloat(getComputedStyle(strip).gap) || 0;
+            const step = (cards[0].getBoundingClientRect().width + gap) * per;
+            const active = Math.max(0, Math.min(pages - 1, Math.round(strip.scrollLeft / step)));
+            if (dots.children.length !== pages) {
+                dots.innerHTML = Array.from({ length: pages }, (_, i) =>
+                    '<button type="button" data-page="' + i + '" aria-label="第 ' + (i + 1) + ' 页"></button>').join('');
+            }
+            Array.from(dots.children).forEach((d, i) => d.classList.toggle('active', i === active));
+            dots.style.display = 'flex';
+        }
+        (function bindAiProviderDots() {
+            const strip = document.getElementById('aiProviderList');
+            const dots = document.getElementById('aiProviderDots');
+            if (!strip || !dots) return;
+            let raf = null;
+            strip.addEventListener('scroll', function() {
+                if (raf) return;
+                raf = requestAnimationFrame(function() { raf = null; updateAiProviderDots(); });
+            });
+            window.addEventListener('resize', updateAiProviderDots);
+            dots.addEventListener('click', function(e) {
+                const btn = e.target.closest('button[data-page]');
+                if (!btn) return;
+                const cards = strip.querySelectorAll('.ai-provider-card');
+                if (!cards.length) return;
+                const gap = parseFloat(getComputedStyle(strip).gap) || 0;
+                const step = (cards[0].getBoundingClientRect().width + gap) * aiProviderPageSize();
+                strip.scrollTo({ left: Number(btn.dataset.page) * step, behavior: 'smooth' });
+            });
+        })();
         function toggleSecretInput(btn) {
             const input = btn.parentElement.querySelector('input');
             if (!input) return;
