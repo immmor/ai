@@ -2280,7 +2280,7 @@
                                 </tr>
                             </thead>
                             <tbody id="predictTopicBody">
-                                <tr><td colspan="8" class="table-loading-cell"><span class="loading-dots" role="status" aria-label="加载中"><i></i><i></i><i></i></span></td></tr>
+                                <tr><td colspan="8" style="text-align:center;">点击上方刷新加载</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -2343,10 +2343,12 @@
                     <div class="data-table" style="margin-top: 1.5rem;">
                         <div class="table-header">
                             <h3>足球下注记录</h3>
-                            <button class="add-btn" onclick="loadFootballBets()" style="background-color: #4299e1;">刷新</button>
-                            <select id="fbBetFilterMatch" onchange="loadFootballBets()" style="padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
-                                <option value="">全部比赛</option>
-                            </select>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <select id="fbBetFilterMatch" onchange="loadFootballBets()" style="padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                                    <option value="">全部比赛</option>
+                                </select>
+                                <button class="add-btn" onclick="loadFootballBets()" style="background-color: #4299e1;">刷新</button>
+                            </div>
                         </div>
                         <table>
                             <thead>
