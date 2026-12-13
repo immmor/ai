@@ -2780,14 +2780,9 @@ async function showStaticPayment(paymentType,amount){
   const paymentName=t('orders.alipay');
   const imagePath='static/pay/zfb.jpg';
   const orderNo=currentUser.username.split('@')[0]+'_'+getNowFormat();
-  // trusted=yes 且 24 小时内已确认过：本次走客服审核，订单直接 pending_review
+  // trusted=yes 且 24 小时内已确认过：本次点确认后走客服审核（点确认时才创建订单）
   const reviewMode=String((currentUser&&currentUser.trusted)||'').toLowerCase()==='yes'&&isRecentRecharged();
-  const ok=await createStaticOrderRecord(paymentType,amount,orderNo,reviewMode);
   hideLoading();
-  if(!ok){
-    showToast(t('vpay.createOrderFailed'),'error');
-    return;
-  }
   showStaticQRCode(paymentName,imagePath,orderNo,amount,paymentType,reviewMode);
 }
 
@@ -2876,8 +2871,8 @@ function startRechargeTimer(btn,orderNo,amount,paymentType,onClose,reviewMode){
           if(!allChecked()){showToast(t('vpay.checkAllSteps'),'error');return;}
           this.disabled=true;
           this.textContent=t('vpay.processing');
-          // 审核模式：订单已是 pending_review，本地提交即可，不调用自动到账接口
-          if(reviewMode)submitReviewMode(onClose);
+          // 点「确认充值」时才创建订单：审核模式创建 pending_review，正常模式检查冷却后自动到账
+          if(reviewMode)submitReviewMode(orderNo,amount,paymentType,onClose);
           else confirmRecharge(orderNo,amount,paymentType,onClose);
         };
       }else btn.textContent=t('vpay.confirmRechargeCountdown',{countdown:countdown});
@@ -2910,8 +2905,15 @@ function startRechargeTimer(btn,orderNo,amount,paymentType,onClose,reviewMode){
   startCountdown();
 }
 
-// 审核模式：订单创建时已是 pending_review，本地记录并提示等待客服审核，不走自动到账接口
-function submitReviewMode(onClose){
+// 审核模式：用户点确认后才创建 pending_review 订单，不调用自动到账接口
+async function submitReviewMode(orderNo,amount,paymentType,onClose){
+  const ok=await createStaticOrderRecord(paymentType,amount,orderNo,true);
+  if(!ok){
+    const b=document.getElementById('confirmRechargeBtn');
+    if(b){b.disabled=false;b.textContent=t('staticPay.confirmRecharge');}
+    showToast(t('vpay.createOrderFailed'),'error');
+    return;
+  }
   localStorage.setItem('lastRechargeTime',Date.now().toString());
   localStorage.setItem('lastRechargeMethod',payMethod);
   showToast(t('vpay.rechargeReviewPending'));
