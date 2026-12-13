@@ -2780,9 +2780,14 @@ async function showStaticPayment(paymentType,amount){
   const paymentName=t('orders.alipay');
   const imagePath='static/pay/zfb.jpg';
   const orderNo=currentUser.username.split('@')[0]+'_'+getNowFormat();
-  // trusted=yes 且 24 小时内已确认过：本次点确认后走客服审核（点确认时才创建订单）
+  // 弹窗打开时先创建待支付订单；trusted=yes 且 24 小时内已确认过，则本次确认走客服审核
   const reviewMode=String((currentUser&&currentUser.trusted)||'').toLowerCase()==='yes'&&isRecentRecharged();
+  const ok=await createStaticOrderRecord(paymentType,amount,orderNo);
   hideLoading();
+  if(!ok){
+    showToast(t('vpay.createOrderFailed'),'error');
+    return;
+  }
   showStaticQRCode(paymentName,imagePath,orderNo,amount,paymentType,reviewMode);
 }
 
@@ -2838,9 +2843,9 @@ function showStaticQRCode(paymentName,imagePath,orderNo,amount,paymentType,revie
   }
 }
 
-async function createStaticOrderRecord(paymentType,amount,orderNo,reviewMode){
+async function createStaticOrderRecord(paymentType,amount,orderNo){
   try{
-    const r=await(await fetch(API_LEGACY+'/api/order/create-static',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:orderNo,username:currentUser.username,amount:amount,payment_type:paymentType,status:reviewMode?'pending_review':'pending',description:'Wallet Top-up (Manual Review)'})})).json();
+    const r=await(await fetch(API_LEGACY+'/api/order/create-static',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:orderNo,username:currentUser.username,amount:amount,payment_type:paymentType,status:'pending',description:'Wallet Top-up (Manual Review)'})})).json();
     return r.success===true;
   }catch(e){ return false; }
 }
@@ -2871,15 +2876,15 @@ function startRechargeTimer(btn,orderNo,amount,paymentType,onClose,reviewMode){
           if(!allChecked()){showToast(t('vpay.checkAllSteps'),'error');return;}
           this.disabled=true;
           this.textContent=t('vpay.processing');
-          // 点「确认充值」时才创建订单：审核模式创建 pending_review，正常模式检查冷却后自动到账
-          if(reviewMode)submitReviewMode(orderNo,amount,paymentType,onClose);
-          else confirmRecharge(orderNo,amount,paymentType,onClose);
+          // 审核模式传 force_review 让 pending 订单转为待审核；正常模式检查冷却后自动到账
+          confirmRecharge(orderNo,amount,paymentType,onClose,!!reviewMode);
         };
       }else btn.textContent=t('vpay.confirmRechargeCountdown',{countdown:countdown});
     },1000);
   };
-  // 审核模式跳过 24 小时冷却（冷却只限制自动到账的充值）
-  if(!reviewMode){
+  // 审核模式与 trusted=try 用户跳过 24 小时冷却（冷却只限制自动到账的充值）
+  const isTry=String((currentUser&&currentUser.trusted)||'').toLowerCase()==='try';
+  if(!reviewMode&&!isTry){
     const lastRechargeTime=parseInt(localStorage.getItem('lastRechargeTime')||'0',10);
     const COOLDOWN_TIME=86400000;
     let remain=lastRechargeTime?COOLDOWN_TIME-(Date.now()-lastRechargeTime):0;
@@ -2905,25 +2910,10 @@ function startRechargeTimer(btn,orderNo,amount,paymentType,onClose,reviewMode){
   startCountdown();
 }
 
-// 审核模式：用户点确认后才创建 pending_review 订单，不调用自动到账接口
-async function submitReviewMode(orderNo,amount,paymentType,onClose){
-  const ok=await createStaticOrderRecord(paymentType,amount,orderNo,true);
-  if(!ok){
-    const b=document.getElementById('confirmRechargeBtn');
-    if(b){b.disabled=false;b.textContent=t('staticPay.confirmRecharge');}
-    showToast(t('vpay.createOrderFailed'),'error');
-    return;
-  }
-  localStorage.setItem('lastRechargeTime',Date.now().toString());
-  localStorage.setItem('lastRechargeMethod',payMethod);
-  showToast(t('vpay.rechargeReviewPending'));
-  loadOrders();
-  if(onClose)onClose();
-}
-async function confirmRecharge(orderNo,amount,paymentType,onClose){
+async function confirmRecharge(orderNo,amount,paymentType,onClose,forceReview){
   let paidNow=false;
   try{
-    const r=await(await fetch(API_LEGACY+'/api/recharge/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:orderNo,username:currentUser.username,amount:parseFloat(amount),payment_type:paymentType})})).json();
+    const r=await(await fetch(API_LEGACY+'/api/recharge/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:orderNo,username:currentUser.username,amount:parseFloat(amount),payment_type:paymentType,force_review:!!forceReview})})).json();
     if(!r.success){const b=document.getElementById('confirmRechargeBtn');if(b){b.disabled=false;b.textContent=t('staticPay.confirmRecharge');}showToast(r.message||t('vpay.rechargeFailed'),'error');return}
     paidNow=(r.status==='paid');
     localStorage.setItem('lastRechargeTime',Date.now().toString());
