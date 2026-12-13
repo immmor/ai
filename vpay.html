@@ -1918,11 +1918,13 @@ function pickPresetGE(gridId, need){
   const hit=amts.find(a=>a>=need);
   return hit!==undefined?hit:amts[amts.length-1];
 }
+// 充值时间/方式按用户隔离，避免同浏览器多账号互相影响
+function rechargeStoreKey(name){return name+':'+((currentUser&&currentUser.username)||'guest');}
 // 自动选中「上一个充值方式」并按 plan + 当前余额 设置最合适充值额度（余额不足跳转发来的参数）
 function applyPlanAndMethod(){
   const params=new URLSearchParams(location.search);
   const urlMethod=params.get('method');
-  const lastMethod=localStorage.getItem('lastRechargeMethod');
+  const lastMethod=localStorage.getItem(rechargeStoreKey('lastRechargeMethod'));
   const valid=['creem','alipay_static','usdt'];
   let m=null;
   if(urlMethod&&valid.includes(urlMethod))m=urlMethod;
@@ -1967,7 +1969,7 @@ async function handleCreemReturn(){
     const r=await(await fetch(API_LEGACY+`/api/orders?username=${encodeURIComponent(currentUser.username)}&page=1&limit=20`)).json();
     if(!(r.data?.orders||[]).some(o=>o.order_no===orderNo&&o.status==='paid')){switchPage('recharge');return;}
   }catch(e){switchPage('recharge');return;}
-  localStorage.setItem('lastRechargeMethod','creem');
+  localStorage.setItem(rechargeStoreKey('lastRechargeMethod'),'creem');
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;color:#fff;text-align:center;padding:20px';
   ov.innerHTML='<div style="font-size:20px;font-weight:800;color:#00b894">支付成功</div>'+
@@ -2811,7 +2813,7 @@ const getNowFormat=()=>new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:
 
 // 24 小时内是否已确认过一次充值（trusted=yes 用此决定本次是否走客服审核）
 function isRecentRecharged(){
-  const last=parseInt(localStorage.getItem('lastRechargeTime')||'0',10);
+  const last=parseInt(localStorage.getItem(rechargeStoreKey('lastRechargeTime'))||'0',10);
   return !!last && Date.now()-last<86400000;
 }
 async function showStaticPayment(paymentType,amount){
@@ -2842,7 +2844,6 @@ function showStaticQRCode(paymentName,imagePath,orderNo,amount,paymentType,revie
   if(reviewMode||(currentUser&&String(currentUser.trusted||'').toLowerCase()==='try'))steps.push(t('vpay.payStep5Review'));
   const stepsHtml=steps.map((s,i)=>`<label class="sp-step"><span>${i+1}. ${s}</span><input type="checkbox" class="pay-step-check"></label>`).join('');
   container.innerHTML=`
-    <button class="modal-close" style="float:right;margin:-8px -8px 0 0" onclick="document.getElementById('closeStaticPayBtn').click()"><i class="fa-solid fa-times"></i></button>
     <h3 class="sp-title"><i class="fa-brands fa-alipay"></i> ${t('vpay.alipayPayTitle')}</h3>
     <div id="orderNoRow" class="sp-row">
       <span class="sp-label">${t('staticPay.orderNo')}</span>
@@ -2922,7 +2923,7 @@ function startRechargeTimer(btn,orderNo,amount,paymentType,onClose,reviewMode){
   // 审核模式与 trusted=try 用户跳过 24 小时冷却（冷却只限制自动到账的充值）
   const isTry=String((currentUser&&currentUser.trusted)||'').toLowerCase()==='try';
   if(!reviewMode&&!isTry){
-    const lastRechargeTime=parseInt(localStorage.getItem('lastRechargeTime')||'0',10);
+    const lastRechargeTime=parseInt(localStorage.getItem(rechargeStoreKey('lastRechargeTime'))||'0',10);
     const COOLDOWN_TIME=86400000;
     let remain=lastRechargeTime?COOLDOWN_TIME-(Date.now()-lastRechargeTime):0;
     if(remain>0){
@@ -2952,14 +2953,14 @@ async function confirmRecharge(orderNo,amount,paymentType,onClose){
     const r=await(await fetch(API_LEGACY+'/api/recharge/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:orderNo,username:currentUser.username,amount:parseFloat(amount),payment_type:paymentType})})).json();
     if(!r.success){const b=document.getElementById('confirmRechargeBtn');if(b){b.disabled=false;b.textContent=t('staticPay.confirmRecharge');}showToast(r.message||t('vpay.rechargeFailed'),'error');return}
     paidNow=(r.status==='paid');
-    localStorage.setItem('lastRechargeTime',Date.now().toString());
+    localStorage.setItem(rechargeStoreKey('lastRechargeTime'),Date.now().toString());
     if(paidNow){showToast(t('vpay.rechargeSuccess'));updateBalance();}
     else showToast(t('vpay.rechargeReviewPending'));
   }catch(e){const b=document.getElementById('confirmRechargeBtn');if(b){b.disabled=false;b.textContent=t('staticPay.confirmRecharge');}showToast(t('alert.networkError'),'error');return}
   loadOrders();
   if(onClose)onClose();
   // 记住上一个充值方式；只有真正到账时，才处理 return 跳转
-  localStorage.setItem('lastRechargeMethod',payMethod);
+  localStorage.setItem(rechargeStoreKey('lastRechargeMethod'),payMethod);
   if(paidNow&&returnUrl){setTimeout(()=>{window.location.href=returnUrl;},1200);}
 }
 
