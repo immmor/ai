@@ -672,10 +672,11 @@ export default {
 
       // 路由匹配：/api/recharge/confirm 人工充值确认接口
       // trusted=yes 直接到账；trusted=try 进入待审核由后台审核；trusted=no 前端隐藏支付宝人工方式
+      // force_review=true 或 24 小时内已有到账充值：本次强制走客服审核，不得到账
       if (url.pathname === '/api/recharge/confirm' && request.method === 'POST') {
         try {
           const params = await request.json();
-          const { username, order_no, amount, payment_type } = params;
+          const { username, order_no, amount, payment_type, force_review } = params;
 
           if (!username || !order_no || !amount || amount <= 0) {
             return jsonResponse({ success: false, message: '参数错误' }, 400);
@@ -688,7 +689,18 @@ export default {
             .prepare('SELECT trusted FROM user WHERE username = ?')
             .bind(username)
             .first();
-          const needReview = !!userRow && String(userRow.trusted || '').toLowerCase() === 'try';
+          // 24 小时内是否已有成功到账的充值：后端按 orders.paid_at 权威判断，
+          // 不依赖前端 localStorage（换设备/清缓存/首次用其它方式支付都会让前端判断失效）
+          let recentlyRecharged = false;
+          try {
+            const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+            const recentPaid = await supabaseFetch(
+              `orders?username=eq.${encodeURIComponent(username)}&status=eq.paid&paid_at=gte.${encodeURIComponent(since)}&select=id&limit=1`,
+              createSupabaseConfig()
+            );
+            recentlyRecharged = Array.isArray(recentPaid) && recentPaid.length > 0;
+          } catch (e) {}
+          const needReview = force_review === true || recentlyRecharged || (!!userRow && String(userRow.trusted || '').toLowerCase() === 'try');
 
           if (needReview) {
             // 不可信用户：提交审核（pending → pending_review），不立即到账
