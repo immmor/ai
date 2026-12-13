@@ -647,12 +647,12 @@ function verifySign(method, target, bodyStr, ts, nc, fp) {
 // 优先匹配 platform-arch，找不到时回退到 platform
 // iOS 暂无安装包，不放进下载表
 const R2_DOWNLOAD_BASE = 'https://download.funbua.uk/latest';
-const APP_UPDATE_VERSION = '1.2.3';
+const APP_UPDATE_VERSION = '1.2.6';
 const APP_UPDATE = {
   version: APP_UPDATE_VERSION,
   // 强制更新：设置版本号后，本地版本与之不一致时必须更新，弹窗不可关闭；留空表示不强制
   // 例：forceUpdateVersion: '1.2.2' 表示低于/不等于 1.2.2 的用户必须更新
-  forceUpdateVersion: '1.2.3',
+  forceUpdateVersion: '1.2.6',
   downloads: {
     // Android
     'android-arm64': `${R2_DOWNLOAD_BASE}/Phantom-${APP_UPDATE_VERSION}-android-arm64.apk`,
@@ -790,22 +790,37 @@ export default {
           return resJson({ code: 401, msg: '登录态无效' }, 401);
         }
         const dev = await DB.prepare(
-          'SELECT up_total, down_total FROM traffic_devices WHERE device_id = ? AND username = ?'
+          'SELECT up_total, down_total, updated_at FROM traffic_devices WHERE device_id = ? AND username = ?'
         ).bind(deviceId, username).first();
-        const delta = Math.max(0, up - (Number(dev?.up_total) || 0)) +
-          Math.max(0, down - (Number(dev?.down_total) || 0));
         const now = new Date();
         let resetAt = user.quota_reset_date
           ? new Date(user.quota_reset_date.replace(' ', 'T') + 'Z')
           : null;
         let usedQuota = Number(user.used_quota) || 0;
-        if (!resetAt || resetAt <= now) {
+        const cycleReset = !resetAt || resetAt <= now;
+        if (cycleReset) {
           usedQuota = 0;
           resetAt = new Date(Date.UTC(
             now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate(),
             now.getUTCHours(), now.getUTCMinutes(), now.getUTCSeconds()
           ));
         }
+        // quota_reset_date 存的是下次重置时间，回退一个月即本周期起点。
+        const cycleStart = new Date(resetAt);
+        cycleStart.setUTCMonth(cycleStart.getUTCMonth() - 1);
+        const deviceUpdatedAt = dev?.updated_at
+          ? new Date(String(dev.updated_at).replace(' ', 'T') + 'Z')
+          : null;
+        // 其他设备可能在周期切换后仍上报旧累计；首次上报只确认重置，不计费。
+        const deviceNeedsCycleAck =
+          !cycleReset &&
+          deviceUpdatedAt instanceof Date &&
+          !Number.isNaN(deviceUpdatedAt.getTime()) &&
+          deviceUpdatedAt < cycleStart;
+        const delta = deviceNeedsCycleAck
+          ? 0
+          : Math.max(0, up - (Number(dev?.up_total) || 0)) +
+            Math.max(0, down - (Number(dev?.down_total) || 0));
 
         // 先扣月配额，溢出部分再按到期时间从早到晚扣流量包
         let remainingMb = delta / (1024 * 1024);
@@ -822,11 +837,33 @@ export default {
           'SELECT id, gb, used, days, price, expire, created_at FROM traffic_packs WHERE username = ? AND expire > ? ORDER BY expire ASC, created_at ASC'
         ).bind(username, nowStr).all()).results || []).filter(isAddTrafficPack);
 
-        const batch = [
-          DB.prepare(
-            'INSERT INTO traffic_devices (device_id, username, device_name, up_total, down_total, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(device_id) DO UPDATE SET username = excluded.username, device_name = excluded.device_name, up_total = MAX(up_total, excluded.up_total), down_total = MAX(down_total, excluded.down_total), updated_at = excluded.updated_at'
-          ).bind(deviceId, username, deviceName, up, down, nowStr),
-        ];
+        const batch = [];
+        if (cycleReset) {
+          // 新周期从 0 重新累计：当前设备写 0，其余设备也归零但保留旧 updated_at，
+          // 作为“未确认重置”的标记，等它们上报时只确认不计费。
+          batch.push(
+            DB.prepare(
+              'INSERT INTO traffic_devices (device_id, username, device_name, up_total, down_total, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(device_id) DO UPDATE SET username = excluded.username, device_name = excluded.device_name, up_total = 0, down_total = 0, updated_at = excluded.updated_at'
+            ).bind(deviceId, username, deviceName, 0, 0, nowStr),
+          );
+          batch.push(
+            DB.prepare(
+              'UPDATE traffic_devices SET up_total = 0, down_total = 0 WHERE username = ? AND device_id <> ?'
+            ).bind(username, deviceId),
+          );
+        } else if (deviceNeedsCycleAck) {
+          batch.push(
+            DB.prepare(
+              'UPDATE traffic_devices SET up_total = 0, down_total = 0, updated_at = ? WHERE username = ? AND device_id = ?'
+            ).bind(nowStr, username, deviceId),
+          );
+        } else {
+          batch.push(
+            DB.prepare(
+              'INSERT INTO traffic_devices (device_id, username, device_name, up_total, down_total, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(device_id) DO UPDATE SET username = excluded.username, device_name = excluded.device_name, up_total = MAX(up_total, excluded.up_total), down_total = MAX(down_total, excluded.down_total), updated_at = excluded.updated_at'
+            ).bind(deviceId, username, deviceName, up, down, nowStr),
+          );
+        }
         for (const pack of packRows) {
           if (packDeltaGb <= 0) break;
           const packGb = Number(pack.gb) || 0;
@@ -871,7 +908,8 @@ export default {
             })),
             up_total: sums?.up || 0,
             down_total: sums?.down || 0,
-            quota_reset_date: resetStr
+            quota_reset_date: resetStr,
+            traffic_reset: cycleReset || deviceNeedsCycleAck
           }
         });
       }
@@ -1631,7 +1669,7 @@ export default {
         let result;
         try {
           result = await DB
-            .prepare('INSERT INTO user (username, password, balance, v_expire_date, learn_vip_expire_date, monthly_quota, max_devices, used_quota, quota_reset_date, invite_code, v_token, v_link_clash, v_link_v2ray, price_plan, survey, security_answer, fetch_link, source, site, trusted, auto_rewn, vorders, web3_address, card_number) VALUES (?, ?, ?, NULL, NULL, 153600, 3, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
+            .prepare('INSERT INTO user (username, password, balance, v_expire_date, learn_vip_expire_date, monthly_quota, max_devices, used_quota, quota_reset_date, invite_code, v_token, v_link_clash, v_link_v2ray, price_plan, survey, security_answer, fetch_link, source, site, trusted, auto_rewn, vorders, web3_address, card_number) VALUES (?, ?, ?, NULL, NULL, 153600, 3, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)')
             .bind(username, password, finalBalance, new Date().toISOString().slice(0, 19).replace('T', ' '), userInviteCode, '', '', '', pricePlanStr, '{}', securityAnswer || '', '[]', source || '', site || '', notTrustedValue, '[]', web3AddressLower || '', newCardNumber)
             .run();
         } catch (e) {
@@ -2839,7 +2877,7 @@ export default {
           if (!username) return resJson({ code: 400, msg: '缺少username参数' }, 400);
 
           let user = await DB
-            .prepare('SELECT username, v_expire_date, v_token, v_link_clash, v_link_v2ray, auto_rewn, balance, price_plan, monthly_quota, used_quota, quota_reset_date, bonus_quota_monthly, bonus_expire_monthly, bonus_quota_annual, bonus_expire_annual, max_devices FROM user WHERE username = ?')
+            .prepare('SELECT username, v_expire_date, v_token, v_link_clash, v_link_v2ray, auto_rewn, balance, price_plan, monthly_quota, used_quota, quota_reset_date, bonus_quota_monthly, bonus_expire_monthly, bonus_quota_annual, bonus_expire_annual, max_devices, last_checkin FROM user WHERE username = ?')
             .bind(username)
             .first();
 
@@ -2851,6 +2889,32 @@ export default {
           let daysRemaining = isVipValid ? Math.max(0, Math.ceil((expireDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))) : 0;
 
           const nowStr = now.toISOString().slice(0, 19).replace('T', ' ');
+
+          // VIP 在本配额周期内到期时一次性清零用量并开启新周期：
+          // 用 quota_reset_date 推到下一周期作为「已重置」标记，避免每次查询都清零。
+          let trafficReset = false;
+          if (!isVipValid && expireDate && user.quota_reset_date) {
+            const cycleStart = new Date(user.quota_reset_date.replace(' ', 'T') + 'Z');
+            cycleStart.setUTCMonth(cycleStart.getUTCMonth() - 1);
+            if (expireDate > cycleStart && expireDate <= now) {
+              const nextReset = new Date(now);
+              nextReset.setUTCMonth(nextReset.getUTCMonth() + 1);
+              const nextResetStr = nextReset.toISOString().slice(0, 19).replace('T', ' ');
+              await DB.batch([
+                DB.prepare('UPDATE user SET used_quota = 0, quota_reset_date = ? WHERE username = ?').bind(nextResetStr, username),
+                DB.prepare('UPDATE traffic_packs SET used = 0 WHERE username = ?').bind(username),
+                DB.prepare('UPDATE traffic_devices SET up_total = 0, down_total = 0 WHERE username = ?').bind(username),
+              ]);
+              user.used_quota = 0;
+              user.quota_reset_date = nextResetStr;
+              trafficReset = true;
+            }
+          }
+
+          const trafficSums = await DB.prepare(
+            'SELECT COALESCE(SUM(up_total), 0) AS up, COALESCE(SUM(down_total), 0) AS down FROM traffic_devices WHERE username = ?'
+          ).bind(username).first();
+
           const packsResult = await DB.prepare(
             'SELECT id, gb, used, days, price, expire, created_at FROM traffic_packs WHERE username = ? AND expire > ? ORDER BY expire ASC, created_at ASC'
           ).bind(username, nowStr).all();
@@ -2881,8 +2945,12 @@ export default {
               bonus_used_gb: bonusUsedGb,
               bonus_remaining_gb: bonusRemainingGb,
               bonus_packs: bonusPacks,
+              up_total: trafficSums?.up || 0,
+              down_total: trafficSums?.down || 0,
               is_vip_valid: isVipValid, days_remaining: daysRemaining, auto_renew: !!user.auto_rewn,
-              max_devices: Number(user.max_devices) || 3
+              max_devices: Number(user.max_devices) || 3,
+              traffic_reset: trafficReset,
+              last_checkin: user.last_checkin || null
             }
           });
         } catch (err) {
@@ -4071,16 +4139,6 @@ ${contract.contract_content.replace(/<script[^>]*>.*?<\/script>/gi, '')}
           
           const now = new Date();
           
-          const linkConfig = await DB
-            .prepare('SELECT key, value FROM link WHERE key IN (?, ?, ?, ?)')
-            .bind('clash_monthly', 'v2ray_monthly', 'clash_yearly', 'v2ray_yearly')
-            .all();
-          
-          const config = {};
-          linkConfig.results.forEach(row => {
-            config[row.key] = row.value;
-          });
-          
           const user = await DB
             .prepare('SELECT username, v_expire_date, v_token, v_link_clash, v_link_v2ray FROM user WHERE username = ?')
             .bind(username)
@@ -4097,8 +4155,8 @@ ${contract.contract_content.replace(/<script[^>]*>.*?<\/script>/gi, '')}
           const newVToken = generateVToken();
           
           const result = await DB
-            .prepare('UPDATE user SET v_token = ?, v_link_clash = ?, v_link_v2ray = ? WHERE username = ?')
-            .bind(newVToken, config.clash_monthly, config.v2ray_monthly, username)
+            .prepare('UPDATE user SET v_token = ? WHERE username = ?')
+            .bind(newVToken, username)
             .run();
           
           if (result.success && result.meta.changes > 0) {
