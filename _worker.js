@@ -672,11 +672,11 @@ export default {
 
       // 路由匹配：/api/recharge/confirm 人工充值确认接口
       // trusted=yes 直接到账；trusted=try 进入待审核由后台审核；trusted=no 前端隐藏支付宝人工方式
-      // force_review=true 或 24 小时内已有到账充值：本次强制走客服审核，不得到账
+      // 24 小时内已有到账充值：本次强制走客服审核，不得到账
       if (url.pathname === '/api/recharge/confirm' && request.method === 'POST') {
         try {
           const params = await request.json();
-          const { username, order_no, amount, payment_type, force_review } = params;
+          const { username, order_no, amount, payment_type } = params;
 
           if (!username || !order_no || !amount || amount <= 0) {
             return jsonResponse({ success: false, message: '参数错误' }, 400);
@@ -700,7 +700,7 @@ export default {
             );
             recentlyRecharged = Array.isArray(recentPaid) && recentPaid.length > 0;
           } catch (e) {}
-          const needReview = force_review === true || recentlyRecharged || (!!userRow && String(userRow.trusted || '').toLowerCase() === 'try');
+          const needReview = recentlyRecharged || (!!userRow && String(userRow.trusted || '').toLowerCase() === 'try');
 
           if (needReview) {
             // 不可信用户：提交审核（pending → pending_review），不立即到账
