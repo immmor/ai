@@ -1232,7 +1232,7 @@ let currentUser=null,currentPage='dashboard',payMethod='creem',creditAmount=5,cn
 // 来自 index 余额不足跳转发来的参数：return=支付成功后返回的原界面；plan=月付/年付决定最小充值额度
 let returnUrl=new URLSearchParams(location.search).get('return')||'';
 const PLAN_MIN_AMOUNT={monthly:{creem:10,alipay_static:30,usdt:100},annual:{creem:100,alipay_static:100,usdt:100}};
-let _creemReturnUrl='';
+let _creemReturnUrl='',_creemReturnOrderNo='';
 
 // ============ 登录态解码：p_token 内已打包 userInfo + pricePlan + exp（混淆，可逆，与 worker 同密钥） ============
 const LOGIN_OBF_KEY = 'PHANTOM_LOGIN_OBF_KEY_2024';
@@ -1813,10 +1813,8 @@ function enterMain(){
   const _isJump=!!_jumpParams.get('plan')||!!_jumpParams.get('return');
   switchPage(_isJump?'recharge':'dashboard');
   loadRealNameHistory();
+  // 只预选支付方式与最小额度，不再自动拉起支付，避免用户想换方式时被直接带进结账页
   applyPlanAndMethod();handleCreemReturn();
-  // 跳转场景：选好方式与最小额度后自动进入支付界面（支付宝静态弹二维码，creem 跳结账页）
-  // creem 支付完成回跳 /pay 时 URL 已无 plan/return，且 _creemReturnUrl 已消费，不会误触发
-  if(_isJump&&!_creemReturnUrl){setTimeout(handlePay,500);}
 }
 
 // Balance（默认隐藏金额，点眼睛切换）
@@ -1958,9 +1956,15 @@ function applyPlanAndMethod(){
   }
 }
 // 从 Creem 支付成功返回后：先展示 vpay 成功界面，再返回原界面
-function handleCreemReturn(){
+async function handleCreemReturn(){
   if(!_creemReturnUrl)return;
-  const url=_creemReturnUrl;_creemReturnUrl='';
+  const url=_creemReturnUrl,orderNo=_creemReturnOrderNo;
+  _creemReturnUrl='';_creemReturnOrderNo='';
+  // 回跳标记在发起结账前就写入，取消/返回也会残留，必须订单已支付才算成功
+  try{
+    const r=await(await fetch(API_LEGACY+`/api/orders?username=${encodeURIComponent(currentUser.username)}&page=1&limit=20`)).json();
+    if(!(r.data?.orders||[]).some(o=>o.order_no===orderNo&&o.status==='paid')){switchPage('recharge');return;}
+  }catch(e){switchPage('recharge');return;}
   localStorage.setItem('lastRechargeMethod','creem');
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;color:#fff;text-align:center;padding:20px';
@@ -1968,7 +1972,7 @@ function handleCreemReturn(){
     '<div style="font-size:14px;color:#cfcfcf">即将返回原界面…</div>'+
     '<button id="creemReturnBtn" style="margin-top:8px;padding:11px 26px;background:#6c5ce7;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">返回原界面</button>';
   document.body.appendChild(ov);
-  const go=()=>{window.location.href=url;};
+  const go=()=>{ov.remove();window.location.href=url;};
   document.getElementById('creemReturnBtn').onclick=go;
   setTimeout(go,3000);
 }
@@ -1998,7 +2002,7 @@ async function handlePay(){
       hideLoading();
       if(r.code===200&&r.data?.checkout_url){
         localStorage.setItem('creditCardOrder_'+orderNo,JSON.stringify({username:currentUser.username,amount:creditAmount*USDT_RATE,order_no:orderNo}));
-        if(returnUrl)sessionStorage.setItem('vpayReturnUrl',returnUrl);
+        if(returnUrl)sessionStorage.setItem('vpayReturnUrl',orderNo+'|'+returnUrl);
         window.location.href=r.data.checkout_url;
       }else showToast(r.msg||t('vpay.payFailed'),'error')
     }catch(e){hideLoading();showToast(t('alert.networkError'),'error')}
@@ -2975,9 +2979,13 @@ function copyOrderNo(){
 // Init
 function initApp(){
   renderCreditSubs();
-  // 读取 Creem 回跳标记（支付成功返回 vpay 时用于回到原界面，消费一次）
+  // 读取 Creem 回跳标记（orderNo|returnUrl），旧格式（纯 URL）无订单号，直接丢弃
   const _cr=sessionStorage.getItem('vpayReturnUrl');
-  if(_cr){sessionStorage.removeItem('vpayReturnUrl');_creemReturnUrl=_cr;}
+  if(_cr){
+    sessionStorage.removeItem('vpayReturnUrl');
+    const [orderNo,url]=_cr.split('|');
+    if(orderNo&&url){_creemReturnOrderNo=orderNo;_creemReturnUrl=url;}
+  }
   const params=new URLSearchParams(window.location.search),ticket=params.get('ticket');
   // 若 URL 带 ticket（来自 index 免密登录），优先用 ticket 登录，顶掉本地已有会话
   if(ticket){
