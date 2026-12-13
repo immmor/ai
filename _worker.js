@@ -767,9 +767,10 @@ export default {
           const oeq = encodeURIComponent(order_no);
 
           if (action === 'reject') {
+            // 不写 orders.reject_reason（表里无此列时 PostgREST 会返回错误对象，导致误判 409）
             const rejected = await supabaseFetch(
               `orders?order_no=eq.${oeq}&status=eq.pending_review`,
-              createSupabaseConfig('PATCH', { status: 'rejected', reject_reason: reject_reason || '' })
+              createSupabaseConfig('PATCH', { status: 'rejected' })
             );
             if (!Array.isArray(rejected) || rejected.length === 0) {
               return jsonResponse({ success: false, message: '订单不存在或已处理' }, 409);
