@@ -2847,7 +2847,7 @@ function showStaticQRCode(paymentName,imagePath,orderNo,amount,paymentType,revie
     <h3 class="sp-title"><i class="fa-brands fa-alipay"></i> ${t('vpay.alipayPayTitle')}</h3>
     <div id="orderNoRow" class="sp-row">
       <span class="sp-label">${t('staticPay.orderNo')}</span>
-      <span id="copyOrderBtn" class="sp-copy" onclick="copyOrderNo()"><i class="fa-regular fa-copy"></i> ${t('staticPay.copy')}</span>
+      <span id="copyOrderBtn" class="sp-copy" onclick="copyOrderNo()">${t('staticPay.copy')}</span>
     </div>
     <div id="guideOrderNo" class="sp-order-no">${orderNo}</div>
     <div class="sp-amount">¥ ${amount}</div>
@@ -2969,12 +2969,19 @@ function openAlipayApp(){
   window.location.href=isIOS?'alipayqr://platformapi/startapp?saId=10000007&clientVersion=3.7.0.0718&qrcode=https%3A%2F%2Fqr.alipay.com%2Ffkx15464aezwcqfyl4aiga0':'alipays://platformapi/startapp?saId=10000007&clientVersion=3.7.0.0718&qrcode=https%3A%2F%2Fqr.alipay.com%2Ffkx15464aezwcqfyl4aiga0';
 }
 
+let _copyOrderTimer=null;
 function copyOrderNo(){
   const el=document.getElementById('guideOrderNo');
   if(el){
     navigator.clipboard.writeText(el.textContent.trim()).then(()=>{
       const b=document.getElementById('copyOrderBtn');
-      if(b)b.textContent=t('staticPay.copied');
+      if(!b)return;
+      b.textContent=t('staticPay.copied');
+      clearTimeout(_copyOrderTimer);
+      _copyOrderTimer=setTimeout(()=>{
+        const btn=document.getElementById('copyOrderBtn');
+        if(btn)btn.textContent=t('staticPay.copy');
+      },2000);
     });
   }
 }
