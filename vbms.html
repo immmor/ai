@@ -7549,12 +7549,12 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             const box = document.getElementById('userSearchSuggestions');
             if (!input || !box) return;
             document.body.appendChild(box);
-            box.style.position = 'fixed';
+            box.style.position = 'absolute';
             box.style.right = 'auto';
             const place = () => {
                 const r = input.getBoundingClientRect();
-                box.style.left = r.left + 'px';
-                box.style.top = (r.bottom + 6) + 'px';
+                box.style.left = (r.left + window.scrollX) + 'px';
+                box.style.top = (r.bottom + window.scrollY + 6) + 'px';
                 box.style.width = r.width + 'px';
             };
             let navigated = false;
@@ -7615,7 +7615,11 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     });
                 }
             };
-            input.addEventListener('focus', () => { navigated = false; render(); });
+            input.addEventListener('focus', () => {
+                navigated = false;
+                render();
+                setTimeout(() => { if (box.classList.contains('show')) place(); }, 300);
+            });
             input.addEventListener('input', () => { navigated = false; render(); });
             input.addEventListener('keydown', e => {
                 if (e.key === 'Escape') { close(); return; }
@@ -7646,6 +7650,10 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             });
             window.addEventListener('scroll', () => { if (box.classList.contains('show')) place(); }, true);
             window.addEventListener('resize', () => { if (box.classList.contains('show')) place(); });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', () => { if (box.classList.contains('show')) place(); });
+                window.visualViewport.addEventListener('scroll', () => { if (box.classList.contains('show')) place(); });
+            }
             document.addEventListener('click', e => {
                 if (!e.target.closest('#userSearchInput') && !e.target.closest('#userSearchSuggestions')) close();
             });
