@@ -1636,7 +1636,10 @@
                             <h3>用户列表</h3>
                             <div style="display: flex; gap: 10px; align-items: center;">
                                 <button class="add-btn" style="background-color: #667eea;" onclick="toggleFixedColumns('usersTable')">固定</button>
-                                <input type="text" id="userSearchInput" placeholder="搜索用户" style="padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                                <div style="position: relative; display: inline-block;">
+                                    <input type="text" id="userSearchInput" placeholder="搜索用户" autocomplete="off" style="padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                                    <div id="userSearchSuggestions" class="nav-search-results" style="width: 100%; min-width: 240px;"></div>
+                                </div>
                                 <button class="add-btn" onclick="filterUsers()" style="background-color: #667eea;">搜索</button>
                                 <button class="add-btn" onclick="userSearchKeyword=''; document.getElementById('userSearchInput').value=''; loadUsers(1);" style="background-color: #4299e1;">刷新</button>
                                 <span id="searchResultInfo" style="color: #666;"></span>
@@ -7500,17 +7503,95 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             });
         }
 
+        (function initUserSearchSuggest() {
+            const input = document.getElementById('userSearchInput');
+            const box = document.getElementById('userSearchSuggestions');
+            if (!input || !box) return;
+            let timer = null;
+            let seq = 0;
+            let navigated = false;
+            const esc = s => (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const close = () => { box.classList.remove('show'); box._items = []; navigated = false; };
+            const highlight = name => {
+                const kw = input.value.trim().toLowerCase();
+                const pos = kw ? name.toLowerCase().indexOf(kw) : -1;
+                return pos >= 0
+                    ? esc(name.slice(0, pos)) + '<mark>' + esc(name.slice(pos, pos + kw.length)) + '</mark>' + esc(name.slice(pos + kw.length))
+                    : esc(name);
+            };
+            const render = items => {
+                box._items = items;
+                if (!items.length) {
+                    box.innerHTML = '<div class="nav-search-empty">无匹配用户</div>';
+                    box.classList.add('show');
+                    return;
+                }
+                box.innerHTML = items.map((u, i) =>
+                    `<div class="nav-search-item" data-i="${i}" data-sel="${i === 0 ? 1 : 0}"><span class="ns-title">${highlight(String(u.username || ''))}</span><span class="ns-path">${esc(u.site || '')}</span></div>`
+                ).join('');
+                box.classList.add('show');
+                box.querySelectorAll('.nav-search-item').forEach((el, i) => {
+                    el.addEventListener('mouseenter', () => {
+                        box.querySelectorAll('.nav-search-item').forEach(x => x.dataset.sel = '0');
+                        el.dataset.sel = '1';
+                    });
+                    el.addEventListener('mousedown', e => {
+                        e.preventDefault();
+                        input.value = items[i].username || '';
+                        close();
+                        filterUsers();
+                    });
+                });
+            };
+            const fetchSuggestions = async () => {
+                const kw = input.value.trim();
+                if (!kw) { close(); return; }
+                const cur = ++seq;
+                const result = await apiRequest('/api/users?page=1&limit=8&search=' + encodeURIComponent(kw), 'GET');
+                if (cur !== seq || input.value.trim() !== kw) return;
+                render(result.code === 200 ? (result.data.users || []).slice(0, 8) : []);
+            };
+            input.addEventListener('input', () => {
+                navigated = false;
+                clearTimeout(timer);
+                timer = setTimeout(fetchSuggestions, 250);
+            });
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Escape') { close(); return; }
+                const items = Array.from(box.querySelectorAll('.nav-search-item'));
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    if (!items.length) return;
+                    e.preventDefault();
+                    navigated = true;
+                    let cur = items.findIndex(x => x.dataset.sel === '1');
+                    if (cur < 0) cur = e.key === 'ArrowDown' ? 0 : items.length - 1;
+                    else cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                    items.forEach(x => x.dataset.sel = '0');
+                    items[cur].dataset.sel = '1';
+                    items[cur].scrollIntoView({ block: 'nearest' });
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    clearTimeout(timer);
+                    if (navigated && box._items && box._items.length) {
+                        const sel = items.findIndex(x => x.dataset.sel === '1');
+                        if (sel >= 0) input.value = box._items[sel].username || input.value;
+                    }
+                    close();
+                    filterUsers();
+                }
+            });
+            document.addEventListener('click', e => {
+                if (!e.target.closest('#userSearchInput') && !e.target.closest('#userSearchSuggestions')) close();
+            });
+        })();
+
         window.onload = function() {
             // 检查是否已登录
             checkLoginStatus();
-            // 用户搜索回车支持
-            document.getElementById('userSearchInput').addEventListener('keydown', e => {
-                if (e.key === 'Enter') filterUsers();
-            });
 
             document.querySelectorAll('.data-table > .table-header').forEach(header => {
                 header.addEventListener('click', (e) => {
-                    const interactive = e.target.closest('input, button, select, textarea, a, label');
+                    const interactive = e.target.closest('input, button, select, textarea, a, label, .nav-search-results');
                     if (interactive) return;
                     const container = header.closest('.data-table');
                     if (!container) return;
