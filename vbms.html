@@ -4510,8 +4510,43 @@
             loadUsers(1);
         }
 
+        const USER_SEARCH_HISTORY_KEY = 'vbms_user_search_history';
+
+        function getUserSearchHistory() {
+            try {
+                const raw = localStorage.getItem(USER_SEARCH_HISTORY_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.trim()).slice(0, 30) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveUserSearchHistory(keyword) {
+            const kw = (keyword || '').trim();
+            if (!kw) return;
+            const list = getUserSearchHistory().filter(x => x !== kw);
+            list.unshift(kw);
+            try {
+                localStorage.setItem(USER_SEARCH_HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+            } catch (e) {}
+        }
+
+        function removeUserSearchHistory(keyword) {
+            try {
+                localStorage.setItem(USER_SEARCH_HISTORY_KEY, JSON.stringify(getUserSearchHistory().filter(x => x !== keyword)));
+            } catch (e) {}
+        }
+
+        function clearUserSearchHistory() {
+            try {
+                localStorage.removeItem(USER_SEARCH_HISTORY_KEY);
+            } catch (e) {}
+        }
+
         function filterUsers() {
             userSearchKeyword = document.getElementById('userSearchInput').value.trim();
+            saveUserSearchHistory(userSearchKeyword);
             userPage = 1;
             loadUsers(1);
         }
@@ -7507,55 +7542,66 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
             const input = document.getElementById('userSearchInput');
             const box = document.getElementById('userSearchSuggestions');
             if (!input || !box) return;
-            let timer = null;
-            let seq = 0;
             let navigated = false;
             const esc = s => (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
             const close = () => { box.classList.remove('show'); box._items = []; navigated = false; };
-            const highlight = name => {
+            const highlight = text => {
                 const kw = input.value.trim().toLowerCase();
-                const pos = kw ? name.toLowerCase().indexOf(kw) : -1;
+                const pos = kw ? text.toLowerCase().indexOf(kw) : -1;
                 return pos >= 0
-                    ? esc(name.slice(0, pos)) + '<mark>' + esc(name.slice(pos, pos + kw.length)) + '</mark>' + esc(name.slice(pos + kw.length))
-                    : esc(name);
+                    ? esc(text.slice(0, pos)) + '<mark>' + esc(text.slice(pos, pos + kw.length)) + '</mark>' + esc(text.slice(pos + kw.length))
+                    : esc(text);
             };
-            const render = items => {
+            const render = () => {
+                const kw = input.value.trim().toLowerCase();
+                const items = getUserSearchHistory()
+                    .filter(x => !kw || x.toLowerCase().includes(kw))
+                    .slice(0, 8);
                 box._items = items;
                 if (!items.length) {
-                    box.innerHTML = '<div class="nav-search-empty">无匹配用户</div>';
+                    box.innerHTML = `<div class="nav-search-empty">${kw ? '无匹配的历史记录' : '暂无搜索历史'}</div>`;
                     box.classList.add('show');
                     return;
                 }
-                box.innerHTML = items.map((u, i) =>
-                    `<div class="nav-search-item" data-i="${i}" data-sel="${i === 0 ? 1 : 0}"><span class="ns-title">${highlight(String(u.username || ''))}</span><span class="ns-path">${esc(u.site || '')}</span></div>`
-                ).join('');
+                box.innerHTML = items.map((kw, i) =>
+                    `<div class="nav-search-item" data-i="${i}" data-sel="${i === 0 ? 1 : 0}"><span class="ns-title">${highlight(kw)}</span><button type="button" class="user-history-del" data-kw="${esc(kw)}" title="删除该记录" style="float:right;border:0;background:transparent;color:#a0aec0;cursor:pointer;padding:0 4px;font-size:1rem;line-height:1;">×</button></div>`
+                ).join('') + '<div class="nav-search-empty" id="clearUserHistory" style="cursor:pointer;">清空搜索历史</div>';
                 box.classList.add('show');
-                box.querySelectorAll('.nav-search-item').forEach((el, i) => {
+
+                const rows = Array.from(box.querySelectorAll('.nav-search-item'));
+                rows.forEach((el, i) => {
                     el.addEventListener('mouseenter', () => {
-                        box.querySelectorAll('.nav-search-item').forEach(x => x.dataset.sel = '0');
+                        rows.forEach(x => x.dataset.sel = '0');
                         el.dataset.sel = '1';
                     });
                     el.addEventListener('mousedown', e => {
                         e.preventDefault();
-                        input.value = items[i].username || '';
+                        input.value = items[i];
                         close();
                         filterUsers();
                     });
                 });
+                box.querySelectorAll('.user-history-del').forEach(btn => {
+                    btn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
+                    btn.addEventListener('click', e => {
+                        e.stopPropagation();
+                        removeUserSearchHistory(btn.dataset.kw);
+                        render();
+                    });
+                });
+                const clearBtn = box.querySelector('#clearUserHistory');
+                if (clearBtn) {
+                    clearBtn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
+                    clearBtn.addEventListener('click', e => {
+                        e.stopPropagation();
+                        clearUserSearchHistory();
+                        input.focus();
+                        render();
+                    });
+                }
             };
-            const fetchSuggestions = async () => {
-                const kw = input.value.trim();
-                if (!kw) { close(); return; }
-                const cur = ++seq;
-                const result = await apiRequest('/api/users?page=1&limit=8&search=' + encodeURIComponent(kw), 'GET');
-                if (cur !== seq || input.value.trim() !== kw) return;
-                render(result.code === 200 ? (result.data.users || []).slice(0, 8) : []);
-            };
-            input.addEventListener('input', () => {
-                navigated = false;
-                clearTimeout(timer);
-                timer = setTimeout(fetchSuggestions, 250);
-            });
+            input.addEventListener('focus', () => { navigated = false; render(); });
+            input.addEventListener('input', () => { navigated = false; render(); });
             input.addEventListener('keydown', e => {
                 if (e.key === 'Escape') { close(); return; }
                 const items = Array.from(box.querySelectorAll('.nav-search-item'));
@@ -7571,10 +7617,9 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     items[cur].scrollIntoView({ block: 'nearest' });
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
-                    clearTimeout(timer);
                     if (navigated && box._items && box._items.length) {
                         const sel = items.findIndex(x => x.dataset.sel === '1');
-                        if (sel >= 0) input.value = box._items[sel].username || input.value;
+                        if (sel >= 0) input.value = box._items[sel];
                     }
                     close();
                     filterUsers();
