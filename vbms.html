@@ -1421,6 +1421,108 @@
             #usersPage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
             #usersPage .data-table { flex: 0 1 auto; min-height: 0; max-height: 100%; }
         }
+
+        /* ============================================================
+           Design System v6 — Chromatic 多彩配色
+           仅覆盖颜色，保留 v5 的布局 / 字体 / 边框 / 间距
+           浅色与深色主题各自定义调色板，规则共用
+           ============================================================ */
+        :root, [data-theme="light"] {
+            --accent: #6d5ef7;          --accent-hover: #5847e8; --accent-soft: rgba(109,94,247,.12);
+            --cyan: #06b6d4;            --amber: #f59e0b;
+            --gold: #ec4899;            --gold-soft: rgba(236,72,153,.12);
+            --canvas: #faf8ff;          --surface: #ffffff;
+            --sidebar: #ffffff;         --line: #ece7f6; --line-soft: #f6f3fc;
+            --on-accent: #ffffff;       --mark: #ffd84d;
+            --c-blue: #4f6ef7; --c-violet: #7c3aed; --c-pink: #db2777; --c-rose: #e11d48;
+            --c-orange: #ea580c; --c-amber: #d97706; --c-green: #059669; --c-teal: #0891b2;
+            --c1: var(--c-blue); --c2: var(--c-violet); --c3: var(--c-pink); --c4: var(--c-orange);
+            --c5: var(--c-green); --c6: var(--c-teal);  --c7: var(--c-rose);  --c8: var(--c-amber);
+        }
+        [data-theme="dark"] {
+            --accent: #a78bfa;          --accent-hover: #c4b5fd; --accent-soft: rgba(167,139,250,.16);
+            --cyan: #22d3ee;            --amber: #fbbf24;
+            --gold: #f472b6;            --gold-soft: rgba(244,114,182,.16);
+            --canvas: #100d1c;          --surface: #191428;
+            --sidebar: #191428;         --line: #332a4a; --line-soft: #241d38;
+            --on-accent: #17112b;       --mark: #fde047;
+            --c-blue: #93b4ff; --c-violet: #c4a4ff; --c-pink: #f9a8d4; --c-rose: #fda4af;
+            --c-orange: #fdba74; --c-amber: #fcd34d; --c-green: #6ee7b7; --c-teal: #67e8f9;
+            --c1: var(--c-blue); --c2: var(--c-violet); --c3: var(--c-pink); --c4: var(--c-orange);
+            --c5: var(--c-green); --c6: var(--c-teal);  --c7: var(--c-rose);  --c8: var(--c-amber);
+        }
+
+        /* 登录页：双主题各自的多彩氛围光 */
+        #loginPage.login-container {
+            background:
+                radial-gradient(900px 600px at 12% 18%, color-mix(in srgb, var(--c-pink) 24%, transparent), transparent 62%),
+                radial-gradient(820px 560px at 88% 84%, color-mix(in srgb, var(--c-teal) 24%, transparent), transparent 62%),
+                linear-gradient(135deg,
+                    color-mix(in srgb, var(--c-blue) 14%, var(--canvas)), var(--canvas) 52%,
+                    color-mix(in srgb, var(--c-green) 14%, var(--canvas))) !important;
+        }
+        .login-form h2 { color: var(--c-violet) !important; }
+
+        /* 侧边栏：四色标识 + 每项独立着色 */
+        .sidebar-header h2::before {
+            background: linear-gradient(135deg,
+                var(--c-blue) 0 25%, var(--c-violet) 25% 50%,
+                var(--c-pink) 50% 75%, var(--c-orange) 75% 100%) !important;
+        }
+        .sidebar-menu .menu-item:nth-child(8n+1) { --item: var(--c1); }
+        .sidebar-menu .menu-item:nth-child(8n+2) { --item: var(--c2); }
+        .sidebar-menu .menu-item:nth-child(8n+3) { --item: var(--c3); }
+        .sidebar-menu .menu-item:nth-child(8n+4) { --item: var(--c4); }
+        .sidebar-menu .menu-item:nth-child(8n+5) { --item: var(--c5); }
+        .sidebar-menu .menu-item:nth-child(8n+6) { --item: var(--c6); }
+        .sidebar-menu .menu-item:nth-child(8n+7) { --item: var(--c7); }
+        .sidebar-menu .menu-item:nth-child(8n+8) { --item: var(--c8); }
+        .sidebar-menu .menu-item:hover { color: var(--item); background: color-mix(in srgb, var(--item) 10%, transparent); }
+        .sidebar-menu .menu-item.active { color: var(--item); background: color-mix(in srgb, var(--item) 14%, transparent); }
+        .sidebar-menu .menu-item.active::after { background: var(--item); }
+
+        /* 顶栏搜索 */
+        .nav-search-item mark { background: var(--mark) !important; color: #1a1a1a !important; }
+
+        /* 内容区：柔和双色氛围光 */
+        .page-content {
+            background:
+                radial-gradient(900px 500px at 92% -12%, color-mix(in srgb, var(--c-pink) 10%, transparent), transparent 60%),
+                radial-gradient(800px 500px at -10% 110%, color-mix(in srgb, var(--c-blue) 10%, transparent), transparent 60%),
+                var(--canvas);
+        }
+
+        /* 卡片：每项独立强调色 + 顶部彩条 */
+        .dashboard-grid > .stat-card:nth-child(8n+1) { --card: var(--c1); }
+        .dashboard-grid > .stat-card:nth-child(8n+2) { --card: var(--c2); }
+        .dashboard-grid > .stat-card:nth-child(8n+3) { --card: var(--c3); }
+        .dashboard-grid > .stat-card:nth-child(8n+4) { --card: var(--c4); }
+        .dashboard-grid > .stat-card:nth-child(8n+5) { --card: var(--c5); }
+        .dashboard-grid > .stat-card:nth-child(8n+6) { --card: var(--c6); }
+        .dashboard-grid > .stat-card:nth-child(8n+7) { --card: var(--c7); }
+        .dashboard-grid > .stat-card:nth-child(8n+8) { --card: var(--c8); }
+        .dashboard-grid > .stat-card::after {
+            display: block; height: 2px; opacity: .8;
+            background: linear-gradient(90deg, var(--card, var(--accent)), transparent);
+        }
+        .dashboard-grid .stat-info h3 { color: var(--card, var(--accent)) !important; }
+        .dashboard-grid > .stat-card > h3[style] { color: var(--card, var(--ink-900)) !important; }
+        .advice-card {
+            background: linear-gradient(135deg, color-mix(in srgb, var(--c-violet) 8%, transparent), transparent 70%), var(--line-soft);
+        }
+
+        /* 表头与按钮 */
+        .data-table th { border-bottom-color: color-mix(in srgb, var(--c-teal) 50%, var(--line)); }
+        .table-header h3 { color: var(--c-blue); }
+        .btn, .add-btn { color: var(--on-accent) !important; }
+        .action-btn.warn-btn { background: var(--c-orange) !important; border-color: var(--c-orange) !important; color: var(--on-accent) !important; }
+        .action-btn.violet-btn { background: var(--c-violet) !important; border-color: var(--c-violet) !important; color: var(--on-accent) !important; }
+        .action-btn.success-btn { background: var(--c-green) !important; border-color: var(--c-green) !important; color: var(--on-accent) !important; }
+        .action-btn.warn-btn:hover { background: var(--c-amber) !important; border-color: var(--c-amber) !important; }
+        .action-btn.violet-btn:hover { background: var(--c-pink) !important; border-color: var(--c-pink) !important; }
+        .action-btn.success-btn:hover { background: var(--c-teal) !important; border-color: var(--c-teal) !important; }
+        .delete-btn, [data-theme="dark"] .delete-btn { color: var(--c-rose) !important; }
+        .nav-search-item:hover, .nav-search-item[data-sel="1"] { color: var(--accent); }
     </style>
     <script>
         (function () {
@@ -3077,7 +3179,7 @@
         let charts = {};
         
         function renderAllCharts(m, d) {
-            const COLORS = ['#667eea', '#48bb78', '#ed8936', '#f6ad55', '#68d391', '#4fd1c5', '#90cdf4', '#fc8181', '#9f7aea', '#38b2ac'];
+            const COLORS = ['#7c6cff', '#22d3ee', '#f472b6', '#fbbf24', '#34d399', '#a78bfa', '#fb7185', '#60a5fa', '#2dd4bf', '#facc15'];
 
             if (charts.orders) charts.orders.destroy();
             if (charts.users) charts.users.destroy();
@@ -3090,7 +3192,7 @@
                     type: 'line',
                     data: {
                         labels: m.orderLabels || ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
-                        datasets: [{ label: '订单数', data: m.orderData || [12, 19, 15, 25, 22, 30, 28], borderColor: '#667eea', backgroundColor: 'rgba(102,126,234,0.1)', tension: 0.4, fill: true }]
+                        datasets: [{ label: '订单数', data: m.orderData || [12, 19, 15, 25, 22, 30, 28], borderColor: '#7c6cff', backgroundColor: 'rgba(124,108,255,0.12)', tension: 0.4, fill: true }]
                     },
                     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
                 });
@@ -3101,7 +3203,7 @@
             if (uctx) {
                 charts.users = new Chart(uctx.getContext('2d'), {
                     type: 'doughnut',
-                    data: { labels: ['普通用户', 'VIP用户'], datasets: [{ data: [m.normalUsers || 100, m.vipUsers || 20], backgroundColor: ['#667eea', '#48bb78'] }] },
+                    data: { labels: ['普通用户', 'VIP用户'], datasets: [{ data: [m.normalUsers || 100, m.vipUsers || 20], backgroundColor: ['#7c6cff', '#34d399'] }] },
                     options: { responsive: true, maintainAspectRatio: false }
                 });
             }
@@ -3111,7 +3213,7 @@
             if (rctx) {
                 charts.revenue = new Chart(rctx.getContext('2d'), {
                     type: 'bar',
-                    data: { labels: m.paymentLabels || [], datasets: [{ label: '收入金额', data: m.paymentData || [], backgroundColor: ['#ed8936', '#48bb78', '#f6ad55', '#68d391', '#4fd1c5', '#90cdf4', '#fc8181'] }] },
+                    data: { labels: m.paymentLabels || [], datasets: [{ label: '收入金额', data: m.paymentData || [], backgroundColor: ['#7c6cff', '#34d399', '#fbbf24', '#f472b6', '#22d3ee', '#a78bfa', '#fb7185'] }] },
                     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
                 });
             }
@@ -3125,8 +3227,8 @@
                     data: {
                         labels: d.gameLabels || [],
                         datasets: [
-                            { label: '下注金额', data: d.gameBetData || [], borderColor: '#667eea', backgroundColor: 'rgba(102,126,234,0.1)', tension: 0.4, fill: true },
-                            { label: '派奖金额', data: d.gameWinData || [], borderColor: '#48bb78', backgroundColor: 'rgba(72,187,120,0.1)', tension: 0.4, fill: true }
+                            { label: '下注金额', data: d.gameBetData || [], borderColor: '#7c6cff', backgroundColor: 'rgba(124,108,255,0.12)', tension: 0.4, fill: true },
+                            { label: '派奖金额', data: d.gameWinData || [], borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.12)', tension: 0.4, fill: true }
                         ]
                     },
                     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true } } }
@@ -3158,7 +3260,7 @@
                         datasets: [{
                             label: '笔数',
                             data: [d.withdrawPending || 0, d.withdrawApproved || 0, d.withdrawRejected || 0],
-                            backgroundColor: ['#ed8936', '#48bb78', '#fc8181']
+                            backgroundColor: ['#fbbf24', '#34d399', '#fb7185']
                         }]
                     },
                     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
@@ -3187,7 +3289,7 @@
                     type: 'line',
                     data: {
                         labels: d.checkinLabels || [],
-                        datasets: [{ label: '签到人数', data: d.checkinData || [], borderColor: '#9f7aea', backgroundColor: 'rgba(159,122,234,0.1)', tension: 0.4, fill: true }]
+                        datasets: [{ label: '签到人数', data: d.checkinData || [], borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,0.12)', tension: 0.4, fill: true }]
                     },
                     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
                 });
