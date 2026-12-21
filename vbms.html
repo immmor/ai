@@ -220,7 +220,9 @@
         .user-history-item { display: flex; align-items: center; gap: 8px; width: 100%; }
         .user-history-text { flex: 1 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; -ms-overflow-style: none; }
         .user-history-text::-webkit-scrollbar { display: none; }
-        .user-history-del { flex: 0 0 auto; border: 0; background: transparent; color: #a0aec0; cursor: pointer; padding: 0 0 0 4px; font-size: 1rem; line-height: 1; }
+        .user-history-del { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; align-self: center; border: 0; background: transparent; color: #a0aec0; cursor: pointer; padding: 0 0 0 4px; font-size: 1rem; line-height: 1; }
+        .user-search-wrap { position: relative; display: inline-flex; align-items: center; }
+        #userSearchClear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0; }
 
         .user-info {
             display: flex;
@@ -1754,7 +1756,10 @@
                             <h3>用户列表</h3>
                             <div style="display: flex; gap: 10px; align-items: center;">
                                 <button class="add-btn" style="background-color: #667eea;" onclick="toggleFixedColumns('usersTable')">固定</button>
-                                <input type="text" id="userSearchInput" placeholder="搜索用户" autocomplete="off" style="padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                                <div class="user-search-wrap">
+                                    <input type="text" id="userSearchInput" placeholder="搜索用户" autocomplete="off" style="padding: 0.5rem 1.75rem 0.5rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                                    <button type="button" id="userSearchClear" class="user-history-del" title="清空输入框" aria-label="清空输入框">×</button>
+                                </div>
                                 <div id="userSearchSuggestions" class="nav-search-results"></div>
                                 <button class="add-btn" onclick="filterUsers()" style="background-color: #667eea;">搜索</button>
                                 <button class="add-btn" onclick="userSearchKeyword=''; document.getElementById('userSearchInput').value=''; loadUsers(1);" style="background-color: #4299e1;">刷新</button>
@@ -7657,6 +7662,7 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
         (function initUserSearchSuggest() {
             const input = document.getElementById('userSearchInput');
             const box = document.getElementById('userSearchSuggestions');
+            const clearBtn = document.getElementById('userSearchClear');
             if (!input || !box) return;
             document.body.appendChild(box);
             box.style.position = 'absolute';
@@ -7724,6 +7730,16 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                     });
                 }
             };
+            if (clearBtn) {
+                clearBtn.addEventListener('mousedown', e => e.preventDefault());
+                clearBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    input.value = '';
+                    userSearchKeyword = '';
+                    input.focus();
+                    render();
+                });
+            }
             input.addEventListener('focus', () => {
                 navigated = false;
                 render();
@@ -7764,7 +7780,7 @@ ${order.paid_at ? '支付时间: ' + new Date(new Date(order.paid_at).getTime() 
                 window.visualViewport.addEventListener('scroll', () => { if (box.classList.contains('show')) place(); });
             }
             document.addEventListener('click', e => {
-                if (!e.target.closest('#userSearchInput') && !e.target.closest('#userSearchSuggestions')) close();
+                if (!e.target.closest('#userSearchInput') && !e.target.closest('#userSearchClear') && !e.target.closest('#userSearchSuggestions')) close();
             });
         })();
 
