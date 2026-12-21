@@ -214,15 +214,17 @@
         .nav-search-empty { padding: 0.7rem 0.9rem; color: #a0aec0; font-size: 0.85rem; }
         .user-history-clear { display: block; width: calc(100% - 12px); margin: 4px 6px 6px; padding: .35rem .6rem; text-align: center; font-size: .78rem; color: #ef4444; background: rgba(239, 68, 68, .08); border: 1px solid rgba(239, 68, 68, .45); border-radius: 6px; cursor: pointer; }
         .user-history-clear:hover { color: #b91c1c; background: rgba(239, 68, 68, .16); border-color: #ef4444; }
-        #userSearchSuggestions { max-height: 155px; overflow: hidden; }
-        .user-history-list { max-height: 109px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -ms-overflow-style: none; }
+        #userSearchSuggestions { max-height: 156px; overflow: hidden; }
+        #userSearchSuggestions .nav-search-item { padding: .5rem; font-size: .84rem; line-height: 1.5; }
+        .user-history-list { max-height: 111px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -ms-overflow-style: none; }
         .user-history-list::-webkit-scrollbar { display: none; }
         .user-history-item { display: flex; align-items: center; gap: 8px; width: 100%; }
         .user-history-text { flex: 1 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; -ms-overflow-style: none; }
         .user-history-text::-webkit-scrollbar { display: none; }
         .user-history-del { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; align-self: center; border: 0; background: transparent; color: #a0aec0; cursor: pointer; padding: 0 0 0 4px; font-size: 1rem; line-height: 1; }
         .user-search-wrap { position: relative; display: inline-flex; align-items: center; }
-        #userSearchClear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0; }
+        #userSearchClear { display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0; }
+        #userSearchInput:not(:placeholder-shown) + #userSearchClear { display: inline-flex; }
 
         .user-info {
             display: flex;
@@ -1757,7 +1759,7 @@
                             <div style="display: flex; gap: 10px; align-items: center;">
                                 <button class="add-btn" style="background-color: #667eea;" onclick="toggleFixedColumns('usersTable')">固定</button>
                                 <div class="user-search-wrap">
-                                    <input type="text" id="userSearchInput" placeholder="搜索用户" autocomplete="off" style="padding: 0.5rem 1.75rem 0.5rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                                    <input type="text" id="userSearchInput" placeholder="搜索用户" autocomplete="off" style="font-size: .84rem; line-height: 1.5; padding: 0.5rem 1.75rem 0.5rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
                                     <button type="button" id="userSearchClear" class="user-history-del" title="清空输入框" aria-label="清空输入框">×</button>
                                 </div>
                                 <div id="userSearchSuggestions" class="nav-search-results"></div>
